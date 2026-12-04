@@ -919,7 +919,7 @@
                   <span>Successful</span>
                 </div>
                 <span class="text-xs text-emerald-100 leading-tight">
-                  Target 3–7m met. 100% somatic focus, zero fantasy.
+                  Target 10–20m met. 100% somatic focus, zero fantasy.
                 </span>
               </button>
 
@@ -975,11 +975,11 @@
             <div class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               <div class="flex items-start space-x-2">
                 <span class="text-emerald-500 font-bold">1.</span>
-                <p><strong class="text-slate-900 dark:text-white">Strict Target Window: 3 to 7 Minutes.</strong> Controlled physical calibration.</p>
+                <p><strong class="text-slate-900 dark:text-white">Strict Target Window: 10 to 20 Minutes.</strong> Controlled physical calibration.</p>
               </div>
               <div class="flex items-start space-x-2">
                 <span class="text-rose-500 font-bold">2.</span>
-                <p><strong class="text-rose-600 dark:text-rose-400">Hard Ceiling: 10 Minutes Non-Negotiable.</strong> Session ends instantly at 10m regardless of status.</p>
+                <p><strong class="text-rose-600 dark:text-rose-400">Hard Ceiling: 30 Minutes Non-Negotiable.</strong> Session ends instantly at 30m regardless of status.</p>
               </div>
               <div class="flex items-start space-x-2">
                 <span class="text-amber-500 font-bold">3.</span>
@@ -998,7 +998,7 @@
                 <span class="text-2xl">⏱️</span>
                 <div>
                   <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Session Boundary Timer</h4>
-                  <p class="text-xs text-slate-500 font-mono">3–7m Target • 10m Hard Ceiling</p>
+                  <p class="text-xs text-slate-500 font-mono">10–20m Target • 30m Hard Ceiling</p>
                 </div>
               </div>
               <span id="timerStatusPill" class="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold">
@@ -1011,7 +1011,7 @@
                 00:00
               </div>
               <div id="timerZoneIndicator" class="text-xs sm:text-sm font-mono mt-3 font-bold text-slate-500 dark:text-slate-400">
-                Target Zone: 03:00 – 07:00
+                Target Zone: 10:00 – 20:00
               </div>
             </div>
 
@@ -1027,8 +1027,8 @@
             <div class="space-y-2 pt-2 text-left">
               <div class="flex justify-between text-xs font-mono text-slate-500">
                 <span>0m</span>
-                <span class="text-emerald-500 font-bold">3m – 7m (Target Zone)</span>
-                <span class="text-rose-500 font-bold">10m (Ceiling)</span>
+                <span class="text-emerald-500 font-bold">10m – 20m (Target Zone)</span>
+                <span class="text-rose-500 font-bold">30m (Ceiling)</span>
               </div>
               <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div id="timerProgressFill" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%;"></div>
@@ -1520,8 +1520,8 @@
         <div>
           <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300 mb-1.5">Actual Duration (Minutes)</label>
           <div class="flex items-center space-x-3">
-            <input type="number" id="inputDurationMinutes" value="5" min="1" max="10" class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-base font-bold font-mono text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500 transition">
-            <span class="text-xs sm:text-sm text-slate-500">Target: <strong class="text-emerald-600 dark:text-emerald-400">3–7m</strong> (Max ceiling: 10m)</span>
+            <input type="number" id="inputDurationMinutes" value="15" min="1" max="30" class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-base font-bold font-mono text-emerald-600 dark:text-emerald-400 outline-none focus:border-emerald-500 transition">
+            <span class="text-xs sm:text-sm text-slate-500">Target: <strong class="text-emerald-600 dark:text-emerald-400">10–20m</strong> (Max ceiling: 30m)</span>
           </div>
         </div>
 
@@ -1620,14 +1620,14 @@
           </label>
           <label class="flex items-center space-x-2.5 p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
             <input type="checkbox" id="failReasonCeiling" onchange="handleCeilingToggleChange(this.checked)" class="rounded text-rose-600">
-            <span>Breached 10-Minute Hard Ceiling (Duration &gt; 10m)</span>
+            <span>Breached 30-Minute Hard Ceiling (Duration &gt; 30m)</span>
           </label>
         </div>
 
         <div>
           <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300 mb-1.5">
             Actual Session Duration (Mins)
-            <span id="failDurationHint" class="text-xs text-rose-500 font-normal hidden">(Must be &gt; 10 mins)</span>
+            <span id="failDurationHint" class="text-xs text-rose-500 font-normal hidden">(Must be &gt; 30 mins)</span>
           </label>
           <input type="number" id="inputFailDurationMinutes" value="6" min="1" max="120" class="w-24 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2 text-sm font-mono text-rose-600 dark:text-rose-400 outline-none focus:border-rose-500">
         </div>
@@ -2949,7 +2949,7 @@
       }
 
       if (activeProgVal > 100) {
-        const otRatio = Math.min(1.0, (activeProgVal - 100) / 50);
+        const otRatio = Math.min(1.0, (activeProgVal - 100) / 100);
         waveCtx.save();
         waveCtx.beginPath();
         waveCtx.arc(cx, cy, otOuterR, 0, Math.PI * 2, false);
@@ -3014,7 +3014,7 @@
 
       if (activeProgVal > 100) {
         baseTargetWidth = w * 0.70;
-        const otRatio = Math.min(1.0, (activeProgVal - 100) / 50);
+        const otRatio = Math.min(1.0, (activeProgVal - 100) / 100);
         otWidth = (w - baseTargetWidth - 4) * otRatio;
       }
 
@@ -3131,7 +3131,7 @@
       const displayPercentage = metrics.baseline > 0 ? Math.round((displayTotalSealed / metrics.baseline) * 100) : 0;
 
       if (metrics.overtimeDays > 0) {
-        activeProgVal = 100 + (metrics.overtimeDays * 10);
+        activeProgVal = displayPercentage;
       } else {
         activeProgVal = metrics.baseline > 0 ? Math.round((completedDays / metrics.baseline) * 100) : 0;
       }
@@ -3241,7 +3241,7 @@
         badge.className = "inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-black font-mono tracking-wider uppercase bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-400 dark:border-amber-500/40 animate-pulse";
         badgeText.textContent = `🎯 DAY ${metrics.calibDayNumber}: CALIBRATION WINDOW OPEN`;
         headline.innerHTML = `🎯 Target Reached: <span class="text-amber-600 dark:text-amber-400">Day ${metrics.calibDayNumber} Calibration Gate OPEN</span>`;
-        subtext.textContent = `The ${metrics.baseline}-day containment gap is complete. Session is permitted today under strict boundary rules: 3–7m target, 10m ceiling.`;
+        subtext.textContent = `The ${metrics.baseline}-day containment gap is complete. Session is permitted today under strict boundary rules: 10–20m target, 30m ceiling.`;
         aura.className = "absolute -top-32 -right-32 w-80 h-80 sm:w-96 sm:h-96 rounded-full bg-amber-500/30 blur-3xl pointer-events-none transition-all duration-700";
         remainingDays.textContent = "TODAY";
         remainingDays.className = "text-sm sm:text-base font-bold font-mono text-amber-600 dark:text-amber-300 animate-bounce";
@@ -3597,7 +3597,7 @@
         timerTransferDivider.classList.remove('hidden');
         calibBadge.textContent = "Gate OPEN (Day 11)";
         calibBadge.className = "text-xs sm:text-sm font-mono font-bold px-3 py-1 rounded-full bg-amber-500 text-slate-950 animate-pulse font-black";
-        calibExp.textContent = `Calibration Day has arrived! Execute between 3 to 7 minutes (10m ceiling).`;
+        calibExp.textContent = `Calibration Day has arrived! Execute between 10 to 20 minutes (30m ceiling).`;
       } else {
         btnSkip.classList.remove('hidden');
         btnComplete.classList.add('hidden');
@@ -3722,27 +3722,27 @@
       const fillEl = document.getElementById('timerProgressFill');
 
       stopwatchEl.textContent = display;
-      fillEl.style.width = `${Math.min(100, (timerSeconds / 600) * 100)}%`;
+      fillEl.style.width = `${Math.min(100, (timerSeconds / 1800) * 100)}%`;
 
-      if (timerSeconds < 180) {
+      if (timerSeconds < 600) {
         stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-slate-900 dark:text-white";
-        zoneEl.textContent = "Pre-Target Zone (00:00 – 03:00)";
+        zoneEl.textContent = "Pre-Target Zone (00:00 – 10:00)";
         zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-slate-500";
         fillEl.className = "h-full bg-cyan-500 transition-all duration-300";
-      } else if (timerSeconds >= 180 && timerSeconds <= 420) {
+      } else if (timerSeconds >= 600 && timerSeconds <= 1200) {
         stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 animate-pulse";
-        zoneEl.textContent = "🎯 OPTIMAL TARGET WINDOW (3–7 MINS) • Conclude Session";
+        zoneEl.textContent = "🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session";
         zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-emerald-600 dark:text-emerald-400";
         fillEl.className = "h-full bg-emerald-500 transition-all duration-300";
-        if (timerSeconds === 180 || timerSeconds === 420) playTone('beep');
-      } else if (timerSeconds > 420 && timerSeconds < 600) {
+        if (timerSeconds === 600 || timerSeconds === 1200) playTone('beep');
+      } else if (timerSeconds > 1200 && timerSeconds < 1800) {
         stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400";
-        zoneEl.textContent = "⚠️ OVER TARGET: Approaching 10m Hard Ceiling";
+        zoneEl.textContent = "⚠️ OVER TARGET: Approaching 30m Hard Ceiling";
         zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-amber-600 dark:text-amber-400";
         fillEl.className = "h-full bg-amber-500 transition-all duration-300";
       } else {
         stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400 animate-bounce";
-        zoneEl.textContent = "🛑 10-MINUTE HARD CEILING BREACHED • TERMINATE NOW";
+        zoneEl.textContent = "🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW";
         zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-rose-600 dark:text-rose-400";
         fillEl.className = "h-full bg-rose-600 transition-all duration-300";
         if (timerSeconds % 2 === 0) playTone('alarm');
@@ -3760,11 +3760,11 @@
           return;
         }
         document.getElementById('inputDurationMinutes').value = elapsedMins;
-        openSuccessModal(); // Routes through Gate 1 filter first
+        openSuccessModal();
       } else {
         const failInput = document.getElementById('inputFailDurationMinutes');
         failInput.value = elapsedMins;
-        const isCeiling = timerSeconds >= 600;
+        const isCeiling = timerSeconds >= 1800;
         document.getElementById('failReasonCeiling').checked = isCeiling;
         handleCeilingToggleChange(isCeiling);
         openModal('failedSessionModal');
@@ -3775,8 +3775,8 @@
       const durationInput = document.getElementById('inputFailDurationMinutes');
       const hint = document.getElementById('failDurationHint');
       if (isChecked) {
-        durationInput.min = "11";
-        if (parseInt(durationInput.value, 10) <= 10) durationInput.value = 11;
+        durationInput.min = "31";
+        if (parseInt(durationInput.value, 10) <= 30) durationInput.value = 31;
         hint.classList.remove('hidden');
       } else {
         durationInput.min = "1";
@@ -3819,7 +3819,7 @@
         return;
       }
 
-      const dur = parseInt(document.getElementById('inputDurationMinutes').value, 10) || 5;
+      const dur = parseInt(document.getElementById('inputDurationMinutes').value, 10) || 15;
       const notes = document.getElementById('inputDurationNotes').value;
       const focusAffirmed = document.getElementById('checkPhysicalFocus').checked;
 
@@ -3894,7 +3894,7 @@
       let dur = parseInt(document.getElementById('inputFailDurationMinutes').value, 10) || 6;
       const notes = document.getElementById('inputFailNotes').value;
       const isCeilingBreach = document.getElementById('failReasonCeiling').checked;
-      if (isCeilingBreach && dur <= 10) dur = 11;
+      if (isCeilingBreach && dur <= 30) dur = 31;
       
       const reasons = [];
       const prematureBox = document.getElementById('failReasonPremature');
@@ -3904,7 +3904,7 @@
       if (document.getElementById('failReasonFantasy').checked) reasons.push('Erotic Fantasy/Visualization');
       if (document.getElementById('failReasonMedia').checked) reasons.push('Arousal Media/Clips');
       if (document.getElementById('failReasonFocus').checked) reasons.push('Lack of Physical/Somatic Focus');
-      if (isCeilingBreach) reasons.push('Breached 10m Ceiling');
+      if (isCeilingBreach) reasons.push('Breached 30m Ceiling');
 
       const resolvedDateStr = formatISODate(metrics.inspectionDate);
       cycle.status = 'failed';
