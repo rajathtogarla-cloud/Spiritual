@@ -1751,7 +1751,7 @@
           <div class="btn-icon-circle">✓</div>
           <div>
             <div class="calib-btn-title">Successful Calibration</div>
-            <div class="calib-btn-desc">Target 3–7m strictly met. 100% somatic focus, zero fantasy, zero linger.</div>
+            <div class="calib-btn-desc">Target 10–20m strictly met. 100% somatic focus, zero fantasy, zero linger.</div>
           </div>
         </button>
 
@@ -1783,7 +1783,7 @@
           <!-- Gray Zone Box around 00:00 -->
           <div class="timer-display-box">
             <div class="timer-readout" id="timerDisplay">00:00</div>
-            <div class="timer-target-zone" id="timerZone" style="margin-bottom:0;">Pre-Target Zone (00:00 – 03:00)</div>
+            <div class="timer-target-zone" id="timerZone" style="margin-bottom:0;">Pre-Target Zone (00:00 – 10:00)</div>
           </div>
 
           <!-- Timer Buttons -->
@@ -1792,12 +1792,12 @@
             <button class="btn-timer-reset" onclick="resetStopwatch()">Reset</button>
           </div>
 
-          <!-- 0m, 3-7m Green, 10m Red & Progress Fill -->
+          <!-- 0m, 10-20m Green, 30m Red & Progress Fill -->
           <div style="margin-top:14px; text-align:left;">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:800; margin-bottom:6px; letter-spacing:-0.2px;">
               <span style="color:var(--text-dim);">0m</span>
-              <span style="color:var(--emerald); font-weight:900;">3m – 7m (Target Zone)</span>
-              <span style="color:var(--rose); font-weight:900;">10m (Ceiling)</span>
+              <span style="color:var(--emerald); font-weight:900;">10m – 20m (Target Zone)</span>
+              <span style="color:var(--rose); font-weight:900;">30m (Ceiling)</span>
             </div>
             <div class="timer-progress-wrap" style="margin-bottom:12px;">
               <div class="timer-progress-fill" id="timerProgressFill"></div>
@@ -1816,8 +1816,8 @@
         <div class="glass-card" style="padding:16px; margin-top:16px; font-size:12.5px; border-color:var(--amber-border); background:rgba(245,158,11,0.06);">
           <div style="color:var(--amber); font-weight:900; margin-bottom:8px; font-size:13px;" class="mono">⚠️ CALIBRATION SAFEGUARDS</div>
           <div style="display:flex; flex-direction:column; gap:6px; color:var(--text-muted);">
-            <div>1. <strong>Strict Window:</strong> 3 to 7 minutes physical execution.</div>
-            <div>2. <strong>Hard Ceiling:</strong> 10 minutes non-negotiable terminate immediately.</div>
+            <div>1. <strong>Strict Window:</strong> 10 to 20 minutes physical execution.</div>
+            <div>2. <strong>Hard Ceiling:</strong> 30 minutes non-negotiable terminate immediately.</div>
             <div>3. <strong>Somatic Only:</strong> 100% sensation focus. Zero mental visualization.</div>
           </div>
         </div>
@@ -2407,8 +2407,8 @@
       <div class="sheet-sub">Validate operational boundary adherence</div>
 
       <div class="form-group">
-        <label class="form-label">Session Duration (Target: 3–7m • Ceiling: 10m)</label>
-        <input type="number" id="successDuration" value="5" min="1" max="10" class="form-input" style="font-weight:900; color:var(--emerald); font-size:18px;">
+        <label class="form-label">Session Duration (Target: 10–20m • Ceiling: 30m)</label>
+        <input type="number" id="successDuration" value="15" min="1" max="30" class="form-input" style="font-weight:900; color:var(--emerald); font-size:18px;">
       </div>
 
       <label style="display:flex; align-items:flex-start; gap:10px; background:var(--emerald-soft); border:1px solid var(--emerald-border); padding:12px 14px; border-radius:16px; font-size:12px; margin-bottom:14px; cursor:pointer;">
@@ -2483,7 +2483,7 @@
         </label>
         <label style="display:flex; align-items:center; gap:10px; background:var(--card-inner); padding:10px 12px; border-radius:14px;">
           <input type="checkbox" id="failReasonCeiling" onchange="toggleCeilingReason(this.checked)" style="transform:scale(1.2);">
-          <span>Breached 10-Minute Hard Ceiling (&gt;10m)</span>
+          <span>Breached 30-Minute Hard Ceiling (&gt;30m)</span>
         </label>
       </div>
 
@@ -3846,7 +3846,7 @@
 
       // Overtime Wave Fill (Outer Ring)
       if (activeProgVal > 100) {
-        const otRatio = Math.min(1.0, (activeProgVal - 100) / 50);
+        const otRatio = Math.min(1.0, (activeProgVal - 100) / 100);
         waveCtx.save();
         waveCtx.beginPath();
         waveCtx.arc(cx, cy, otOuterR, 0, Math.PI * 2, false);
@@ -3913,7 +3913,7 @@
 
       if (activeProgVal > 100) {
         baseTargetWidth = w * 0.70;
-        const otRatio = Math.min(1.0, (activeProgVal - 100) / 50);
+        const otRatio = Math.min(1.0, (activeProgVal - 100) / 100);
         otWidth = (w - baseTargetWidth - 4) * otRatio;
       }
 
@@ -4020,7 +4020,7 @@
 
       // Active value drives both the concentric wave height and the comet conduit fill
       if (m.overtimeDays > 0) {
-        activeProgVal = 100 + (m.overtimeDays * 10);
+        activeProgVal = m.baseline > 0 ? Math.round((m.totalSealedDays / m.baseline) * 100) : 0;
       } else {
         activeProgVal = m.baseline > 0 ? Math.round((m.baselineSealed / m.baseline) * 100) : 0;
       }
@@ -4118,7 +4118,7 @@
         badge.style.border = '1px solid var(--amber-border)';
         if (aura) aura.style.background = 'rgba(245, 158, 11, 0.3)';
         headline.innerHTML = `Target Reached: <span style="color:var(--amber);">Day ${m.calibDayNumber} Open</span>`;
-        sub.textContent = `Baseline completed. Session permitted today under strict 3–7m somatic rules.`;
+        sub.textContent = `Baseline completed. Session permitted today under strict 10–20m somatic rules.`;
         document.getElementById('metricRemain').textContent = 'TODAY';
         
         // --- DIAL COLORS: AMBER / YELLOW ---
@@ -4566,38 +4566,33 @@
 
       el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
 
-      const pct = Math.min(100, (timerSecs / 600) * 100);
+      const pct = Math.min(100, (timerSecs / 1800) * 100);
       fill.style.width = `${pct}%`;
 
-      // Reset animation classes on each tick
       el.classList.remove('timer-pulse', 'timer-bounce');
 
-      if (timerSecs < 180) {
-        // 0 to 3 min: Normal white digits, grey zone text, cyan bar
+      if (timerSecs < 600) {
         el.style.color = 'var(--text)';
-        zone.textContent = 'Pre-Target Zone (00:00 – 03:00)';
+        zone.textContent = 'Pre-Target Zone (00:00 – 10:00)';
         zone.style.color = 'var(--text-muted)';
         fill.style.background = 'var(--cyan)';
-      } else if (timerSecs >= 180 && timerSecs <= 420) {
-        // 3 to 7 min: Blinking green digits, green zone text, green bar
+      } else if (timerSecs >= 600 && timerSecs <= 1200) {
         el.style.color = 'var(--emerald)';
         el.classList.add('timer-pulse');
-        zone.textContent = '🎯 OPTIMAL TARGET WINDOW (3–7 MINS) • Conclude Session';
+        zone.textContent = '🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session';
         zone.style.color = 'var(--emerald)';
         fill.style.background = 'var(--emerald)';
-        if (timerSecs === 180 || timerSecs === 420) playTone('beep');
-      } else if (timerSecs > 420 && timerSecs < 600) {
-        // 7 to 10 min: Blinking yellow/amber digits, yellow zone text, yellow bar
+        if (timerSecs === 600 || timerSecs === 1200) playTone('beep');
+      } else if (timerSecs > 1200 && timerSecs < 1800) {
         el.style.color = 'var(--amber)';
         el.classList.add('timer-pulse');
-        zone.textContent = '⚠️ OVER TARGET: Approaching 10m Hard Ceiling';
+        zone.textContent = '⚠️ OVER TARGET: Approaching 30m Hard Ceiling';
         zone.style.color = 'var(--amber)';
         fill.style.background = 'var(--amber)';
       } else {
-        // > 10 min: Dancing (bouncing) red digits, red zone text, red bar
         el.style.color = 'var(--rose)';
         el.classList.add('timer-bounce');
-        zone.textContent = '🛑 10-MINUTE HARD CEILING BREACHED • TERMINATE NOW';
+        zone.textContent = '🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW';
         zone.style.color = 'var(--rose)';
         fill.style.background = 'var(--rose)';
         if (timerSecs % 2 === 0) playTone('alarm');
@@ -4619,7 +4614,7 @@
       } else {
         const failDur = document.getElementById('failDuration');
         failDur.value = mins;
-        const isCeil = timerSecs >= 600;
+        const isCeil = timerSecs >= 1800;
         document.getElementById('failReasonCeiling').checked = isCeil;
         toggleCeilingReason(isCeil);
         openFailModal();
@@ -4629,8 +4624,8 @@
     function toggleCeilingReason(checked) {
       const dur = document.getElementById('failDuration');
       if (checked) {
-        dur.min = 11;
-        if (parseInt(dur.value, 10) <= 10) dur.value = 11;
+        dur.min = 31;
+        if (parseInt(dur.value, 10) <= 30) dur.value = 31;
       } else {
         dur.min = 1;
       }
@@ -4672,7 +4667,7 @@
       }
 
       pushHistory();
-      const dur = parseInt(document.getElementById('successDuration').value, 10) || 5;
+      const dur = parseInt(document.getElementById('successDuration').value, 10) || 15;
       const notes = document.getElementById('successNotes').value;
       const resolvedDateStr = simulatedDateISO ? toISO(m.inspectionDate) : toISO(getTodayReal());
 
@@ -4752,7 +4747,7 @@
         reasons.push('Arousal Media / Clips');
       }
       if (document.getElementById('failReasonCeiling')?.checked) {
-        reasons.push('Breached 10m Ceiling');
+        reasons.push('Breached 30m Ceiling');
       }
 
       const inputNotes = document.getElementById('failNotes')?.value?.trim();
