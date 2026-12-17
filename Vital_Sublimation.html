@@ -109,6 +109,9 @@
       -webkit-appearance: none; 
       margin: 0; 
     }
+    html.dark input[type="date"] {
+      color-scheme: dark;
+    }
 
     #confettiCanvas {
       pointer-events: none;
@@ -499,10 +502,17 @@
         <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
           Export your cycle histories, dates, durations, failure debriefs, and baseline configs as clean structured JSON.
         </p>
-        <button onclick="exportDataAsJSON()" class="w-full py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-mono font-bold text-xs transition shadow-md shadow-cyan-600/20 flex items-center justify-center space-x-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span>Export All Data (JSON)</span>
-        </button>
+        <div class="space-y-2 pt-1">
+          <button onclick="exportDataAsJSON()" class="w-full py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-mono font-bold text-xs transition shadow-md shadow-cyan-600/20 flex items-center justify-center space-x-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            <span>Export All Data (JSON)</span>
+          </button>
+          <button onclick="triggerJSONImport()" class="w-full py-2.5 px-4 rounded-xl bg-white dark:bg-slate-900 hover:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 font-mono font-bold text-xs transition flex items-center justify-center space-x-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Import Data (JSON)</span>
+          </button>
+          <input type="file" id="jsonImportInput" accept=".json,application/json" onchange="handleJSONImportFile(event)" class="hidden">
+        </div>
       </div>
 
       <!-- TIME MACHINE & SIMULATION CONTROLS (MOVED INSIDE SIDEBAR) -->
@@ -1167,6 +1177,26 @@
               </p>
             </div>
 
+            <div class="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="block text-xs font-mono font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
+                    Resolution Date
+                  </label>
+                  <span id="hubResolutionFormattedPreview" class="text-base sm:text-lg font-mono font-black text-amber-600 dark:text-amber-400 mt-1 block">
+                    Unresolved (Active)
+                  </span>
+                </div>
+                <button id="btnHubEditResolution" onclick="openResolutionEditorModal()" class="py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm font-mono transition shadow-md shadow-amber-600/25 flex items-center space-x-1.5 active:scale-95">
+                  <span>✏️ Modify Resolution</span>
+                </button>
+              </div>
+
+              <p class="text-xs text-slate-500 font-mono pt-2 border-t border-amber-500/20 leading-relaxed">
+                Adjust the logged resolution or skip date for a concluded cycle in DD/MM/YYYY format.
+              </p>
+            </div>
+
             <div class="space-y-3 pt-2">
               <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 Containment Gap (Days 1 to N)
@@ -1382,6 +1412,55 @@
     </div>
   </div>
 
+  <!-- Modal: Modify Resolution Date -->
+  <div id="editResolutionModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-card bg-white dark:bg-slate-900 border border-amber-500/40 max-w-sm w-full rounded-3xl p-6 sm:p-7 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-start">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Modify Resolution Date</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Adjust logged resolution date (DD/MM/YYYY)</p>
+        </div>
+        <button onclick="closeModal('editResolutionModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="space-y-3.5">
+        <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+          Enter Date (Day / Month / Year):
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <span class="text-[10px] font-mono text-slate-400 block mb-1">Day</span>
+            <input type="number" id="resolutionInputDay" min="1" max="31" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-amber-600 dark:text-amber-400 outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <span class="text-[10px] font-mono text-slate-400 block mb-1">Month</span>
+            <input type="number" id="resolutionInputMonth" min="1" max="12" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-amber-600 dark:text-amber-400 outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <span class="text-[10px] font-mono text-slate-400 block mb-1">Year</span>
+            <input type="number" id="resolutionInputYear" min="2020" max="2040" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-amber-600 dark:text-amber-400 outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <div>
+          <span class="text-xs font-mono text-slate-400 block mb-1">Or choose via calendar picker:</span>
+          <input type="date" id="modalQuickResolutionInput" onchange="syncResolutionFieldsFromPicker(this.value)" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-700 dark:text-slate-300 outline-none focus:border-amber-500">
+        </div>
+
+        <div class="flex items-center space-x-2 pt-1 text-xs font-mono">
+          <button onclick="setModalResolutionToday()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-amber-500 hover:text-white transition">Set Real Today</button>
+          <button onclick="shiftModalResolutionDays(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-amber-500 hover:text-white transition">-1d</button>
+          <button onclick="shiftModalResolutionDays(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-amber-500 hover:text-white transition">+1d</button>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2 pt-2">
+        <button onclick="closeModal('editResolutionModal')" class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-mono font-bold text-slate-700 dark:text-slate-300">Cancel</button>
+        <button onclick="submitResolutionDateChange()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-mono font-bold transition shadow-md shadow-amber-600/25">Save Resolution</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Initialize New Cycle -->
   <div id="newCycleModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
     <div class="glass-card bg-white dark:bg-slate-900 border max-w-md w-full rounded-3xl p-6 sm:p-7 space-y-5 shadow-2xl">
@@ -1394,12 +1473,34 @@
       </div>
 
       <div class="space-y-4">
-        <div>
-          <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-            Anchor Date (Day 0)
+        <div class="space-y-2.5">
+          <label class="block text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+            Anchor Date (Day 0 — DD/MM/YYYY)
           </label>
-          <input type="date" id="modalInputStartDate" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm font-mono text-cyan-600 dark:text-cyan-400 outline-none focus:border-cyan-500 transition">
-          <p id="modalRecommendationHint" class="text-xs font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <span class="text-[10px] font-mono text-slate-400 block mb-1">Day</span>
+              <input type="number" id="newCycleInputDay" min="1" max="31" oninput="syncNewCycleFromDMY()" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-cyan-600 dark:text-cyan-400 outline-none focus:border-cyan-500">
+            </div>
+            <div>
+              <span class="text-[10px] font-mono text-slate-400 block mb-1">Month</span>
+              <input type="number" id="newCycleInputMonth" min="1" max="12" oninput="syncNewCycleFromDMY()" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-cyan-600 dark:text-cyan-400 outline-none focus:border-cyan-500">
+            </div>
+            <div>
+              <span class="text-[10px] font-mono text-slate-400 block mb-1">Year</span>
+              <input type="number" id="newCycleInputYear" min="2020" max="2040" oninput="syncNewCycleFromDMY()" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-2 text-center text-base font-mono font-bold text-cyan-600 dark:text-cyan-400 outline-none focus:border-cyan-500">
+            </div>
+          </div>
+
+          <input type="date" id="modalInputStartDate" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2 text-xs font-mono text-cyan-600 dark:text-cyan-400 outline-none focus:border-cyan-500 transition">
+
+          <div class="flex items-center space-x-2 text-xs font-mono">
+            <button type="button" onclick="setNewCycleAnchorToday()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-cyan-500 hover:text-white transition">Set Real Today</button>
+            <button type="button" onclick="shiftNewCycleAnchorDays(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-cyan-500 hover:text-white transition">-1d</button>
+            <button type="button" onclick="shiftNewCycleAnchorDays(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-cyan-500 hover:text-white transition">+1d</button>
+          </div>
+
+          <p id="modalRecommendationHint" class="text-xs font-mono text-emerald-600 dark:text-emerald-400">
             Recommended: Derived from previous cycle.
           </p>
         </div>
@@ -1745,21 +1846,112 @@
     let pendingCompletionState = null;
     let currentUser = null;
     let isCloudSyncing = false;
+    let suppressAutoResume = false;
 
     // --- CLOUD FIRESTORE SYNCHRONIZATION ---
+   function normalizeCycleForCloud(c) {
+      sanitizeDailySeals(c);
+      return {
+        cycleNumber: c.cycleNumber,
+        startDate: c.startDate,
+        baselineDays: parseInt(c.baselineDays, 10) || 10,
+        status: c.status || 'in_progress',
+        durationMinutes: c.durationMinutes ?? null,
+        failureReasons: Array.isArray(c.failureReasons) ? c.failureReasons : [],
+        isPrematureBreach: Boolean(c.isPrematureBreach),
+        isHighSuccess: Boolean(c.isHighSuccess),
+        notes: c.notes || '',
+        resolvedDate: c.resolvedDate ?? null,
+        dailySeals: c.dailySeals || {}
+      };
+    }
+
     async function syncLocalToFirestore() {
-      if (!currentUser || isCloudSyncing || simulatedDateISO) return;
+      if (!currentUser || isCloudSyncing || simulatedDateISO) return false;
       try {
-        cycles.forEach(c => sanitizeDailySeals(c));
+        cycles = cycles.map(normalizeCycleForCloud);
+
+        localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
+        localStorage.setItem(STORAGE_KEY_SELECTED_INDEX, selectedCycleIndex.toString());
+
         const userDocRef = doc(db, "vital_cycles", currentUser.uid);
         await setDoc(userDocRef, {
           lastSyncedAt: new Date().toISOString(),
           cycles: cycles,
-          selectedCycleIndex: selectedCycleIndex
+          selectedCycleIndex: selectedCycleIndex,
+          suppressAutoResume: Boolean(suppressAutoResume)
         });
+        return true;
       } catch (err) {
         console.error("Firestore sync error:", err);
         showToast("⚠️ Cloud sync failed: " + err.message);
+        return false;
+      }
+    }
+
+    async function saveState() {
+      try {
+        cycles = cycles.map(normalizeCycleForCloud);
+
+        if (simulatedDateISO) {
+          localStorage.setItem(STORAGE_KEY_SIM_DATE, simulatedDateISO);
+          localStorage.setItem(STORAGE_KEY_SIM_SANDBOX, JSON.stringify({
+            cycles: cycles,
+            selectedCycleIndex: selectedCycleIndex
+          }));
+          return false;
+        }
+
+        localStorage.removeItem(STORAGE_KEY_SIM_DATE);
+        localStorage.removeItem(STORAGE_KEY_SIM_SANDBOX);
+        localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
+        localStorage.setItem(STORAGE_KEY_SELECTED_INDEX, selectedCycleIndex.toString());
+        localStorage.setItem(STORAGE_KEY_CYCLES + '_suppress_auto', suppressAutoResume ? '1' : '0');
+
+        if (currentUser) {
+          return await syncLocalToFirestore();
+        }
+        return false;
+      } catch (e) {
+        console.error('State save error:', e);
+        return false;
+      }
+    }
+
+    async function deleteCycleByIndex(index, event) {
+      if (event) event.stopPropagation();
+      if (!cycles[index]) return;
+      if (simulatedDateISO) {
+        showToast('⚠️ Exit Simulation Mode (↺ Real Today) before deleting cloud cycles.');
+        return;
+      }
+      const confirmed = confirm(`Permanently delete Cycle #${cycles[index].cycleNumber}?`);
+      if (!confirmed) return;
+
+      pushHistorySnapshot();
+      const wasSelected = (index === selectedCycleIndex);
+      const wasLatest = (index === cycles.length - 1);
+      cycles.splice(index, 1);
+
+      // Leave interface without any active cycle instead of loading the previous cycle
+      if (wasSelected || wasLatest || cycles.length === 0) {
+        selectedCycleIndex = -1;
+        suppressAutoResume = true;
+      } else if (index < selectedCycleIndex) {
+        selectedCycleIndex--;
+      }
+
+      renderApp();
+      updateUndoRedoUI();
+      playTone('alarm');
+
+      if (currentUser) {
+        showToast('☁️ Deleting & syncing to cloud...');
+        const synced = await saveState();
+        if (synced) showToast('☁️ Cycle deleted. Click + New at top to start next cycle.');
+      } else {
+        await saveState();
+        showToast('Cycle deleted. Click + New at top to start next cycle.');
       }
     }
 
@@ -1773,31 +1965,34 @@
         if (docSnap.exists()) {
           const cloudData = docSnap.data();
           if (cloudData.cycles && Array.isArray(cloudData.cycles)) {
-            // STEP 1: Load the authoritative cloud state
             cycles = cloudData.cycles;
             cycles.forEach(c => sanitizeDailySeals(c));
-            selectedCycleIndex = (typeof cloudData.selectedCycleIndex === 'number') 
-              ? cloudData.selectedCycleIndex 
-              : cycles.length - 1;
+            suppressAutoResume = Boolean(cloudData.suppressAutoResume);
 
-            // STEP 2: Now that cloud data is loaded, check if a new cycle is due
+            if (typeof cloudData.selectedCycleIndex === 'number') {
+              selectedCycleIndex = (cloudData.selectedCycleIndex === -1)
+                ? -1
+                : Math.min(cloudData.selectedCycleIndex, cycles.length - 1);
+            } else {
+              selectedCycleIndex = cycles.length - 1;
+            }
+
             const cycleCountBefore = cycles.length;
             autoResumeSuccessionCycle();
 
-            // STEP 3: If autoResume created Cycle #2, push the update to Firestore immediately
             if (cycles.length > cycleCountBefore) {
               await setDoc(userDocRef, {
                 lastSyncedAt: new Date().toISOString(),
                 cycles: cycles,
-                selectedCycleIndex: cycles.length - 1
+                selectedCycleIndex: cycles.length - 1,
+                suppressAutoResume: Boolean(suppressAutoResume)
               });
             }
 
-            // STEP 4: Save authoritative real data to localStorage
             localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
             localStorage.setItem(STORAGE_KEY_SELECTED_INDEX, selectedCycleIndex.toString());
+            localStorage.setItem(STORAGE_KEY_CYCLES + '_suppress_auto', suppressAutoResume ? '1' : '0');
 
-            // If currently in simulation mode, restore the sandbox view instead of overwriting it
             const activeSim = localStorage.getItem(STORAGE_KEY_SIM_DATE);
             const rawSandbox = localStorage.getItem(STORAGE_KEY_SIM_SANDBOX);
             if (activeSim && rawSandbox) {
@@ -1904,7 +2099,7 @@
     }
 
     function openFirebaseProfileModal() {
-      closeSidebar();
+      toggleSidebarDrawer();
       const idInput = document.getElementById('newProfileIdInput');
       const cfgInput = document.getElementById('newProfileConfigInput');
       const delBtn = document.getElementById('btnDeleteProfile');
@@ -2145,6 +2340,85 @@
       }
     }
 
+    function triggerJSONImport() {
+      if (simulatedDateISO) {
+        showToast('⚠️ Exit Simulation Mode (↺ Real Today) before importing JSON.');
+        return;
+      }
+      const input = document.getElementById('jsonImportInput');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    async function handleJSONImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+
+        // Support both standard backup wrapper ({ cycles: [...] }) and raw array ([...])
+        const importedCycles = Array.isArray(parsed) ? parsed : parsed.cycles;
+        if (!Array.isArray(importedCycles) || importedCycles.length === 0) {
+          throw new Error('Invalid backup file: no cycles array found.');
+        }
+
+        const isValid = importedCycles.every(c => c && typeof c.startDate === 'string' && c.cycleNumber !== undefined);
+        if (!isValid) {
+          throw new Error('One or more cycles are missing startDate or cycleNumber.');
+        }
+
+        if (!confirm(`Import ${importedCycles.length} cycle(s) from "${file.name}"? This will replace your current local and cloud cycles.`)) {
+          return;
+        }
+
+        pushHistorySnapshot();
+        cycles = importedCycles.map(normalizeCycleForCloud);
+
+        if (typeof parsed.selectedCycleIndex === 'number') {
+          selectedCycleIndex = (parsed.selectedCycleIndex === -1)
+            ? -1
+            : Math.max(0, Math.min(parsed.selectedCycleIndex, cycles.length - 1));
+        } else {
+          selectedCycleIndex = cycles.length - 1;
+        }
+
+        if (!getNewCycleLockStatus().isLocked && (selectedCycleIndex === -1 || parsed.suppressAutoResume)) {
+          selectedCycleIndex = -1;
+        }
+        suppressAutoResume = (selectedCycleIndex === -1);
+        renderApp();
+        updateUndoRedoUI();
+
+        const drawer = document.getElementById('sidebarDrawer');
+        if (drawer && !drawer.classList.contains('translate-x-full')) {
+          toggleSidebarDrawer();
+        }
+
+        if (currentUser) {
+          showToast('☁️ Importing & syncing to cloud...');
+          const synced = await saveState();
+          if (synced) {
+            playTone('victory');
+            showToast(`☁️ Imported ${cycles.length} cycle(s) & synced to cloud!`);
+          }
+        } else {
+          await saveState();
+          playTone('victory');
+          showToast(`📥 Imported ${cycles.length} cycle(s) locally!`);
+        }
+      } catch (err) {
+        console.error('JSON import error:', err);
+        playTone('alarm');
+        showToast('⚠️ Import failed: ' + err.message);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
     function applyTheme(theme) {
       const html = document.documentElement;
       const themeStatus = document.getElementById('themeStatusText');
@@ -2174,6 +2448,8 @@
     function loadState() {
       try {
         const savedCycles = localStorage.getItem(STORAGE_KEY_CYCLES);
+        suppressAutoResume = localStorage.getItem(STORAGE_KEY_CYCLES + '_suppress_auto') === '1';
+
         if (savedCycles) {
           cycles = JSON.parse(savedCycles);
         } else {
@@ -2195,7 +2471,11 @@
         const savedIndex = localStorage.getItem(STORAGE_KEY_SELECTED_INDEX);
         if (savedIndex !== null) {
           const idx = parseInt(savedIndex, 10);
-          selectedCycleIndex = (idx >= 0 && idx < cycles.length) ? idx : (cycles.length - 1);
+          if (idx === -1) {
+            selectedCycleIndex = -1;
+          } else {
+            selectedCycleIndex = (idx >= 0 && idx < cycles.length) ? idx : (cycles.length - 1);
+          }
         } else {
           selectedCycleIndex = cycles.length - 1;
         }
@@ -2213,50 +2493,28 @@
           }
         }
 
+        if (suppressAutoResume && !getNewCycleLockStatus().isLocked) {
+          selectedCycleIndex = -1;
+        }
+
         const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'dark';
         applyTheme(savedTheme);
-
       } catch (e) {
         console.error('State load error:', e);
       }
     }
 
-    function saveState() {
-      try {
-        cycles.forEach(c => sanitizeDailySeals(c));
-
-        // SIMULATION SANDBOX: Never write to real storage or Firestore while simulating
-        if (simulatedDateISO) {
-          localStorage.setItem(STORAGE_KEY_SIM_DATE, simulatedDateISO);
-          localStorage.setItem(STORAGE_KEY_SIM_SANDBOX, JSON.stringify({
-            cycles: cycles,
-            selectedCycleIndex: selectedCycleIndex
-          }));
-          return;
-        }
-
-        localStorage.removeItem(STORAGE_KEY_SIM_DATE);
-        localStorage.removeItem(STORAGE_KEY_SIM_SANDBOX);
-        localStorage.setItem(STORAGE_KEY_CYCLES, JSON.stringify(cycles));
-        localStorage.setItem(STORAGE_KEY_SELECTED_INDEX, selectedCycleIndex.toString());
-
-        // Auto-save mutation to Cloud Firestore if signed in
-        if (currentUser) {
-          syncLocalToFirestore();
-        }
-      } catch (e) {
-        console.error('State save error:', e);
-      }
-    }
+    
 
     /* ---------------- NEW CYCLE LOCK GOVERNOR ---------------- */
     function getNewCycleLockStatus() {
-      if (!cycles || cycles.length === 0) return { isLocked: false };
+      if (!cycles || cycles.length === 0 || selectedCycleIndex < 0) {
+        return { isLocked: false };
+      }
       const latest = cycles[cycles.length - 1];
       const insp = getActiveInspectionDate();
       const m = calculateMetrics(latest);
 
-      // 1. Premature breach lockout
       if (latest.status === 'failed' && latest.isPrematureBreach) {
         const elapsedDiff = diffDays(insp, m.calibrationDate);
         if (elapsedDiff <= 0) {
@@ -2272,7 +2530,6 @@
         return { isLocked: false };
       }
 
-      // 2. Active cycle
       if (latest.status === 'in_progress' || latest.status === 'skipped') {
         return {
           isLocked: true,
@@ -2282,7 +2539,6 @@
         };
       }
 
-      // 3. Calibration logged today
       if (latest.status === 'completed' || latest.status === 'failed') {
         if (latest.resolvedDate) {
           const resolvedDate = parseISODate(latest.resolvedDate);
@@ -2307,14 +2563,12 @@
 
     /* ---------------- AUTO-RESUMPTION ---------------- */
     function autoResumeSuccessionCycle() {
-      // Never spawn new persistent cycles while fast-forwarding or simulating dates
-      if (simulatedDateISO) return;
+      if (simulatedDateISO || suppressAutoResume) return;
       if (!cycles || cycles.length === 0) return;
 
       const latest = cycles[cycles.length - 1];
       const insp = getActiveInspectionDate();
 
-      // Premature breach lockout check
       if (latest && latest.status === 'failed' && latest.isPrematureBreach) {
         const m = calculateMetrics(latest);
         if (diffDays(insp, m.calibrationDate) > 0) {
@@ -2336,16 +2590,14 @@
         return;
       }
 
-      // Normal completed or failed session
       if (latest && (latest.status === 'completed' || latest.status === 'failed')) {
         if (!latest.resolvedDate) return;
         const resolvedDate = parseISODate(latest.resolvedDate);
 
-        // Strictly spawn ONLY if real calendar has advanced past resolution day (Tomorrow or later)
         if (diffDays(insp, resolvedDate) > 0) {
           cycles.push({
             cycleNumber: latest.cycleNumber + 1,
-            startDate: latest.resolvedDate, // Day 0 anchored to execution date
+            startDate: latest.resolvedDate,
             baselineDays: latest.baselineDays || 10,
             status: 'in_progress',
             durationMinutes: null,
@@ -2386,7 +2638,8 @@
       if (!startVal) return;
 
       pushHistorySnapshot();
-      const newCycleNum = cycles.length > 0 ? (cycles[cycles.length - 1].cycleNumber + 1) : 1;
+      suppressAutoResume = false;
+      const newCycleNum = cycles.length > 0 ? (Math.max(...cycles.map(c => c.cycleNumber)) + 1) : 1;
       const newCycle = {
         cycleNumber: newCycleNum,
         startDate: startVal,
@@ -2483,13 +2736,19 @@
     });
 
     function getSelectedCycle() {
-      if (!cycles || cycles.length === 0) return null;
-      if (selectedCycleIndex < 0) selectedCycleIndex = 0;
+      if (!cycles || cycles.length === 0 || selectedCycleIndex < 0) return null;
       if (selectedCycleIndex >= cycles.length) selectedCycleIndex = cycles.length - 1;
       return cycles[selectedCycleIndex];
     }
 
     function prevCycle() {
+      if (selectedCycleIndex < 0 && cycles.length > 0) {
+        selectedCycleIndex = cycles.length - 1;
+        saveState();
+        renderApp();
+        playTone('click');
+        return;
+      }
       if (selectedCycleIndex > 0) {
         selectedCycleIndex--;
         saveState();
@@ -2499,8 +2758,13 @@
     }
 
     function nextCycle() {
-      if (selectedCycleIndex < cycles.length - 1) {
+      if (selectedCycleIndex >= 0 && selectedCycleIndex < cycles.length - 1) {
         selectedCycleIndex++;
+        saveState();
+        renderApp();
+        playTone('click');
+      } else if (selectedCycleIndex === cycles.length - 1 && !getNewCycleLockStatus().isLocked) {
+        selectedCycleIndex = -1;
         saveState();
         renderApp();
         playTone('click');
@@ -2517,25 +2781,7 @@
       }
     }
 
-    function deleteCycleByIndex(index, event) {
-      if (event) event.stopPropagation();
-      if (cycles.length <= 1) {
-        showToast('⚠️ Cannot delete only remaining cycle.');
-        return;
-      }
-      const confirmed = confirm(`Permanently delete Cycle #${cycles[index].cycleNumber}?`);
-      if (!confirmed) return;
-
-      pushHistorySnapshot();
-      cycles.splice(index, 1);
-      if (selectedCycleIndex >= cycles.length) selectedCycleIndex = cycles.length - 1;
-
-      saveState();
-      renderApp();
-      updateUndoRedoUI();
-      playTone('alarm');
-      showToast('Cycle deleted.');
-    }
+    
 
     const tabsList = ['dashboard', 'timeline', 'calibration', 'history', 'hub'];
 
@@ -2733,7 +2979,58 @@
       }
 
       const cycle = getSelectedCycle();
-      if (!cycle) return;
+      if (!cycle) {
+        document.getElementById('headerProtocolTag').textContent = 'Ready';
+        document.getElementById('cycleSelectorLabel').textContent = 'No Active Cycle';
+        document.getElementById('btnPrevCycle').disabled = (cycles.length === 0);
+        document.getElementById('btnNextCycle').disabled = true;
+        document.getElementById('cycleSelectorStatusDot').className = "w-2.5 h-2.5 rounded-full bg-slate-500";
+        document.getElementById('cycleSelectorSublabel').textContent = "Click + New to start";
+
+        const headerNewBtn = document.getElementById('btnHeaderNewCycle');
+        const headerNewIcon = document.getElementById('btnHeaderNewCycleIcon');
+        const headerNewText = document.getElementById('btnHeaderNewCycleText');
+        headerNewBtn.className = "flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 via-teal-500 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-mono font-bold transition shadow-md shadow-cyan-500/25 active:scale-95 min-w-[76px] whitespace-nowrap";
+        headerNewIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>`;
+        headerNewText.textContent = "New";
+
+        const lockoutBanner = document.getElementById('prematureLockoutDashboardBanner');
+        if (lockoutBanner) lockoutBanner.classList.add('hidden');
+        const unevalBanner = document.getElementById('unevaluatedSealDashboardBanner');
+        if (unevalBanner) unevalBanner.classList.add('hidden');
+
+        activeProgVal = 0;
+        document.getElementById('badgeCycleNumber').textContent = 'No Cycle';
+        document.getElementById('labelDateRange').textContent = 'Click + New at top to schedule';
+        document.getElementById('badgeCurrentPhaseText').textContent = 'NO ACTIVE CYCLE';
+        document.getElementById('heroHeadline').innerHTML = `Ready to Begin: <span class="text-cyan-600 dark:text-cyan-400">No Cycle Active</span>`;
+        document.getElementById('heroSubtext').textContent = `Current cycle deleted. Click the + New button at the top right to start your next cycle on the date you wish.`;
+        document.getElementById('dashLastSessionDate').textContent = '--/--/----';
+        document.getElementById('dashCalibrationDate').textContent = '--/--/----';
+        document.getElementById('dashRemainingDays').textContent = '--';
+        document.getElementById('dashTotalSealedBreakdown').textContent = '0d';
+        document.getElementById('dashOvertimeBoxCount').textContent = '+0d OT';
+        document.getElementById('dashBaselineBreakdownText').textContent = '0d Base';
+        document.getElementById('dashOvertimeSubtext').textContent = 'Click + New at top';
+        document.getElementById('progressRatio').innerHTML = `Progress: <strong>0 / 10 Days</strong>`;
+        document.getElementById('progressPercent').textContent = '0%';
+        document.getElementById('dialLabel').textContent = 'Status';
+        document.getElementById('dialNum').innerHTML = `<span class="text-3xl text-cyan-500 font-black">IDLE</span>`;
+        document.getElementById('dialSub').textContent = 'Click + New';
+
+        renderTimeline(null, null);
+        renderCalibrationTab(null, null);
+        renderHistory();
+        renderAuthUI();
+        updateUndoRedoUI();
+        const hubPreview = document.getElementById('hubAnchorFormattedPreview');
+        if (hubPreview) hubPreview.textContent = '--/--/----';
+        const hubResPreview = document.getElementById('hubResolutionFormattedPreview');
+        if (hubResPreview) hubResPreview.textContent = '--/--/----';
+        const btnHubRes = document.getElementById('btnHubEditResolution');
+        if (btnHubRes) btnHubRes.disabled = true;
+        return;
+      }
 
       const metrics = calculateMetrics(cycle);
       const isLatestActive = (selectedCycleIndex === cycles.length - 1);
@@ -2777,9 +3074,10 @@
 
       document.getElementById('realCalendarStaticText').textContent = formatNumericDate(metrics.realToday);
       document.getElementById('headerProtocolTag').textContent = `${cycle.baselineDays || 10}D Protocol`;
+      const canStepToReady = !getNewCycleLockStatus().isLocked;
       document.getElementById('cycleSelectorLabel').textContent = `Cycle #${cycle.cycleNumber}`;
       document.getElementById('btnPrevCycle').disabled = (selectedCycleIndex <= 0);
-      document.getElementById('btnNextCycle').disabled = (selectedCycleIndex >= cycles.length - 1);
+      document.getElementById('btnNextCycle').disabled = (selectedCycleIndex >= cycles.length - 1 && !canStepToReady);
 
       const statusDot = document.getElementById('cycleSelectorStatusDot');
       const selectorSub = document.getElementById('cycleSelectorSublabel');
@@ -2848,6 +3146,18 @@
       document.getElementById('hubBaselineInput').value = cycle.baselineDays;
       const hubPreview = document.getElementById('hubAnchorFormattedPreview');
       if (hubPreview) hubPreview.textContent = formatNumericDate(parseISODate(cycle.startDate));
+
+      const hubResPreview = document.getElementById('hubResolutionFormattedPreview');
+      const btnHubRes = document.getElementById('btnHubEditResolution');
+      if (hubResPreview && btnHubRes) {
+        if (cycle.resolvedDate && (cycle.status === 'completed' || cycle.status === 'failed' || cycle.status === 'skipped')) {
+          hubResPreview.textContent = formatNumericDate(parseISODate(cycle.resolvedDate));
+          btnHubRes.disabled = false;
+        } else {
+          hubResPreview.textContent = 'Unresolved (Active)';
+          btnHubRes.disabled = true;
+        }
+      }
     }
 
     /* ========================================================================= */
@@ -3295,6 +3605,14 @@
 
     function renderTimeline(cycle, metrics) {
       const container = document.getElementById('timelineGridContainer');
+      if (!cycle || !metrics) {
+        document.getElementById('timelineHeaderTitle').textContent = 'Timeline';
+        container.innerHTML = `
+          <div class="col-span-full text-center py-8 text-xs sm:text-sm font-mono text-slate-500">
+            No active cycle. Click <strong>+ New</strong> at the top to start a cycle on your chosen date.
+          </div>`;
+        return;
+      }
       document.getElementById('timelineHeaderTitle').textContent = `${cycle.baselineDays}-Day Timeline & Overtime Track`;
       document.getElementById('timelineHeaderSubtext').textContent = `Cycle #${cycle.cycleNumber}: Anchor (Day 0) is excluded; Days 1–${metrics.baseline} containment; Day ${metrics.calibDayNumber} is Calibration Gate; Overtime days seal strictly after Skip approval.`;
 
@@ -3311,7 +3629,7 @@
       const isOvertimeApproved = Boolean(
         cycle.status === 'skipped' ||
         cycle.isHighSuccess ||
-        (cycle.status === 'completed' && metrics.overtimeDays > 0)
+        (isFinalResolved && !isPrematureCycle && metrics.overtimeDays > 0)
       );
 
       for (let day = 0; day <= totalTimelineDays; day++) {
@@ -3468,6 +3786,11 @@
       const prematureBanner = document.getElementById('calibPrematureBreachIsolationBanner');
       const mainConsoleGrid = document.getElementById('calibMainConsoleGrid');
       const isoCalibDateText = document.getElementById('isoCalibDateTargetText');
+      if (!cycle || !metrics) {
+        if (prematureBanner) prematureBanner.classList.add('hidden');
+        if (mainConsoleGrid) mainConsoleGrid.classList.add('hidden');
+        return;
+      }
 
       if (cycle.status === 'failed' && cycle.isPrematureBreach) {
         if (prematureBanner) prematureBanner.classList.remove('hidden');
@@ -4044,8 +4367,80 @@
       showToast(`Anchor updated to ${formatNumericDate(constructedDate)}.`);
     }
 
+    function syncResolutionFieldsFromPicker(isoStr) {
+      if (!isoStr) return;
+      const d = parseISODate(isoStr);
+      document.getElementById('resolutionInputDay').value = d.getDate();
+      document.getElementById('resolutionInputMonth').value = d.getMonth() + 1;
+      document.getElementById('resolutionInputYear').value = d.getFullYear();
+    }
+
+    function openResolutionEditorModal() {
+      const cycle = getSelectedCycle();
+      if (!cycle || !cycle.resolvedDate) {
+        showToast('⚠️ Resolution date is only editable on resolved or skipped cycles.');
+        return;
+      }
+      const curDate = parseISODate(cycle.resolvedDate);
+      document.getElementById('modalQuickResolutionInput').value = cycle.resolvedDate;
+      document.getElementById('resolutionInputDay').value = curDate.getDate();
+      document.getElementById('resolutionInputMonth').value = curDate.getMonth() + 1;
+      document.getElementById('resolutionInputYear').value = curDate.getFullYear();
+      openModal('editResolutionModal');
+    }
+
+    function setModalResolutionToday() {
+      const t = getTodayRealDate();
+      document.getElementById('modalQuickResolutionInput').value = formatISODate(t);
+      syncResolutionFieldsFromPicker(formatISODate(t));
+    }
+
+    function shiftModalResolutionDays(delta) {
+      const day = parseInt(document.getElementById('resolutionInputDay').value, 10);
+      const month = parseInt(document.getElementById('resolutionInputMonth').value, 10);
+      const year = parseInt(document.getElementById('resolutionInputYear').value, 10);
+      const shifted = addDays(new Date(year, month - 1, day), delta);
+      document.getElementById('modalQuickResolutionInput').value = formatISODate(shifted);
+      syncResolutionFieldsFromPicker(formatISODate(shifted));
+    }
+
+    function submitResolutionDateChange() {
+      const cycle = getSelectedCycle();
+      if (!cycle) return;
+      const day = parseInt(document.getElementById('resolutionInputDay').value, 10);
+      const month = parseInt(document.getElementById('resolutionInputMonth').value, 10);
+      const year = parseInt(document.getElementById('resolutionInputYear').value, 10);
+
+      if (isNaN(day) || isNaN(month) || isNaN(year) || day < 1 || day > 31 || month < 1 || month > 12) {
+        showToast('⚠️ Please enter a valid Day, Month, and Year.');
+        return;
+      }
+      const constructedDate = new Date(year, month - 1, day);
+      const anchorDate = parseISODate(cycle.startDate);
+      if (constructedDate < anchorDate) {
+        showToast('⚠️ Resolution date cannot precede Anchor Date (Day 0).');
+        return;
+      }
+
+      pushHistorySnapshot();
+      cycle.resolvedDate = formatISODate(constructedDate);
+
+      if (cycle.status === 'failed') {
+        const baseline = parseInt(cycle.baselineDays, 10) || 10;
+        const calibDate = addDays(anchorDate, baseline + 1);
+        cycle.isPrematureBreach = diffDays(constructedDate, calibDate) < 0;
+      }
+
+      saveState();
+      closeModal('editResolutionModal');
+      renderApp();
+      updateUndoRedoUI();
+      playTone('click');
+      showToast(`Resolution date updated to ${formatNumericDate(constructedDate)}.`);
+    }
+
     function getRecommendedStartDate() {
-      if (cycles.length > 0) {
+      if (selectedCycleIndex >= 0 && cycles.length > 0) {
         const last = cycles[cycles.length - 1];
         const lastMetrics = calculateMetrics(last);
         if (last.status === 'skipped' && last.resolvedDate) return last.resolvedDate;
@@ -4054,15 +4449,57 @@
       return formatISODate(getTodayRealDate());
     }
 
+    function syncNewCycleDMYFromISO(isoStr) {
+      if (!isoStr) return;
+      const d = parseISODate(isoStr);
+      const dayEl = document.getElementById('newCycleInputDay');
+      const monthEl = document.getElementById('newCycleInputMonth');
+      const yearEl = document.getElementById('newCycleInputYear');
+      if (dayEl) dayEl.value = d.getDate();
+      if (monthEl) monthEl.value = d.getMonth() + 1;
+      if (yearEl) yearEl.value = d.getFullYear();
+    }
+
+    function syncNewCycleFromDMY() {
+      const day = parseInt(document.getElementById('newCycleInputDay').value, 10);
+      const month = parseInt(document.getElementById('newCycleInputMonth').value, 10);
+      const year = parseInt(document.getElementById('newCycleInputYear').value, 10);
+      if (isNaN(day) || isNaN(month) || isNaN(year) || day < 1 || day > 31 || month < 1 || month > 12 || year < 2020) return;
+      const isoStr = formatISODate(new Date(year, month - 1, day));
+      document.getElementById('modalInputStartDate').value = isoStr;
+      updateModalPreview();
+    }
+
+    function setNewCycleAnchorToday() {
+      const isoStr = formatISODate(getTodayRealDate());
+      document.getElementById('modalInputStartDate').value = isoStr;
+      syncNewCycleDMYFromISO(isoStr);
+      updateModalPreview();
+    }
+
+    function shiftNewCycleAnchorDays(delta) {
+      const currentVal = document.getElementById('modalInputStartDate').value;
+      const base = currentVal ? parseISODate(currentVal) : getTodayRealDate();
+      const isoStr = formatISODate(addDays(base, delta));
+      document.getElementById('modalInputStartDate').value = isoStr;
+      syncNewCycleDMYFromISO(isoStr);
+      updateModalPreview();
+    }
+
     function updateModalPreview() {
       const d = document.getElementById('modalInputStartDate').value;
       const b = parseInt(document.getElementById('modalInputBaseline').value, 10) || 10;
       if (d) {
+        syncNewCycleDMYFromISO(d);
         const parsed = parseISODate(d);
         const target = addDays(parsed, b + 1);
         document.getElementById('modalPreviewStartDate').textContent = `${formatNumericDate(parsed)} (Day 0)`;
         document.getElementById('modalPreviewContainmentDays').textContent = `Days 1 to ${b} (${b} full days)`;
         document.getElementById('modalPreviewTargetDate').textContent = `${formatNumericDate(target)} (Day ${b + 1})`;
+        const calibLabel = document.getElementById('modalPreviewTargetDate')?.parentElement;
+        if (calibLabel) {
+          calibLabel.innerHTML = `Calibration Date (Day ${b + 1}): <strong>${formatNumericDate(target)}</strong>`;
+        }
       }
     }
 
@@ -4305,7 +4742,7 @@
       const isOvertimeApproved = Boolean(
         cycle.status === 'skipped' ||
         cycle.isHighSuccess ||
-        (cycle.status === 'completed' && metrics.overtimeDays > 0)
+        ((cycle.status === 'completed' || (cycle.status === 'failed' && !cycle.isPrematureBreach)) && metrics.overtimeDays > 0)
       );
       const totalDays = baseDays + (metrics.overtimeDays || 0);
       const isPremature = Boolean(cycle.status === 'failed' && cycle.isPrematureBreach);
@@ -4627,6 +5064,8 @@
     window.handleLogout = handleLogout;
     window.toggleSidebarDrawer = toggleSidebarDrawer;
     window.exportDataAsJSON = exportDataAsJSON;
+    window.triggerJSONImport = triggerJSONImport;
+    window.handleJSONImportFile = handleJSONImportFile;
     window.toggleTheme = toggleTheme;
     window.prevCycle = prevCycle;
     window.nextCycle = nextCycle;
@@ -4647,7 +5086,15 @@
     window.syncAnchorFieldsFromPicker = syncAnchorFieldsFromPicker;
     window.setModalAnchorToday = setModalAnchorToday;
     window.shiftModalAnchorDays = shiftModalAnchorDays;
+    window.openResolutionEditorModal = openResolutionEditorModal;
+    window.submitResolutionDateChange = submitResolutionDateChange;
+    window.syncResolutionFieldsFromPicker = syncResolutionFieldsFromPicker;
+    window.setModalResolutionToday = setModalResolutionToday;
+    window.shiftModalResolutionDays = shiftModalResolutionDays;
     window.submitNewCycle = submitNewCycle;
+    window.syncNewCycleFromDMY = syncNewCycleFromDMY;
+    window.setNewCycleAnchorToday = setNewCycleAnchorToday;
+    window.shiftNewCycleAnchorDays = shiftNewCycleAnchorDays;
     window.submitCompleteSession = submitCompleteSession;
     window.submitFailedSession = submitFailedSession;
     window.confirmSkipSession = confirmSkipSession;
@@ -4811,5 +5258,541 @@
       </div>
     </div>
   </div>
+
+    <!-- ========================================================================= -->
+  <!-- ANALYTICS TAB PLUG-IN (DESKTOP + MOBILE) — PASTE RIGHT BEFORE </body>     -->
+  <!-- ========================================================================= -->
+  <script>
+  (function initDesktopAnalyticsPlugin() {
+    // 1. Inject Scoped Analytics CSS
+    const style = document.createElement('style');
+    style.textContent = `
+      .an-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      @media (max-width: 820px) { .an-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+      .an-kpi-card { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; padding: 15px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+      html:not(.dark) .an-kpi-card { background: rgba(248, 250, 252, 0.92); border-color: rgba(226, 232, 240, 0.95); }
+      .an-kpi-top { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #64748b; display: flex; justify-content: space-between; }
+      .an-kpi-val { font-size: 26px; font-weight: 900; letter-spacing: -0.6px; }
+      .an-kpi-sub { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+      html:not(.dark) .an-kpi-sub { color: #475569; }
+      .an-grid { display: grid; grid-template-columns: 1.48fr 1fr; gap: 18px; align-items: start; }
+      @media (max-width: 960px) { .an-grid { grid-template-columns: 1fr; } }
+      .an-btn { background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(255, 255, 255, 0.09); color: #f8fafc; padding: 7px 12px; border-radius: 11px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      html:not(.dark) .an-btn { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+      .an-btn:disabled { opacity: 0.3; pointer-events: none; }
+      .an-pill-tag { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(6, 182, 212, 0.45); color: #06b6d4; }
+      .an-cal-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+      .an-cal-nav { display: flex; align-items: center; gap: 8px; }
+      .an-cal-month-label { font-size: 16px; font-weight: 900; min-width: 155px; text-align: center; }
+      .an-month-pills { display: flex; flex-wrap: wrap; gap: 6px; max-height: 62px; overflow-y: auto; }
+      .an-month-pill { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 10px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.09); color: #94a3b8; cursor: pointer; }
+      html:not(.dark) .an-month-pill { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+      .an-month-pill.active { background: rgba(6, 182, 212, 0.16); border-color: rgba(6, 182, 212, 0.45); color: #06b6d4; }
+      .an-cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; text-align: center; font-size: 11px; font-weight: 800; color: #64748b; }
+      .an-cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+      .an-cal-cell { min-height: 76px; border-radius: 14px; background: rgba(15, 23, 42, 0.42); border: 1px solid rgba(255, 255, 255, 0.09); padding: 7px 8px 7px 11px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.12s ease, opacity 0.15s ease; }
+      html:not(.dark) .an-cal-cell { background: rgba(248, 250, 252, 0.92); border-color: rgba(226, 232, 240, 0.95); }
+      .an-cal-cell:hover { transform: translateY(-1px); }
+      .an-cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
+      .an-cell-left-bar { position: absolute; left: 0; top: 12px; bottom: 12px; width: 2.5px; border-radius: 0 3px 3px 0; pointer-events: none; }
+      .an-cell-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
+      .an-cell-seal-icon { font-size: 13px; line-height: 1; }
+      .an-cell-bottom { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 3px; margin-top: 4px; }
+      .an-cell-day-label { font-size: 11px; font-weight: 900; }
+            .an-cell-cycle-num {
+        font-size: 9.5px;
+        font-weight: 900;
+        background: var(--cy);
+        color: #020617;
+        padding: 2px 5px;
+        border-radius: 5px;
+        line-height: 1;
+        letter-spacing: -0.2px;
+      }
+      html:not(.dark) .an-cell-cycle-num { color: #ffffff; }
+
+      .an-cal-cell.is-start {
+        border-left: 4px solid var(--cy);
+        border-top: 2px solid var(--cy);
+        border-bottom: 2px solid var(--cy);
+        border-radius: 6px 14px 14px 6px;
+      }
+      .an-cal-cell.is-start .an-cell-left-bar {
+        display: none;
+      }
+
+      .an-pal-0 { --cy: #22d3ee; --cy-rgb: 34, 211, 238; } html:not(.dark) .an-pal-0 { --cy: #0e7490; --cy-rgb: 14, 116, 144; }
+      .an-pal-1 { --cy: #c084fc; --cy-rgb: 192, 132, 252; } html:not(.dark) .an-pal-1 { --cy: #7e22ce; --cy-rgb: 126, 34, 206; }
+      .an-pal-2 { --cy: #fbbf24; --cy-rgb: 251, 191, 36; } html:not(.dark) .an-pal-2 { --cy: #b45309; --cy-rgb: 180, 83, 9; }
+      .an-pal-3 { --cy: #34d399; --cy-rgb: 52, 211, 153; } html:not(.dark) .an-pal-3 { --cy: #047857; --cy-rgb: 4, 120, 87; }
+      .an-pal-4 { --cy: #f472b6; --cy-rgb: 244, 114, 182; } html:not(.dark) .an-pal-4 { --cy: #be185d; --cy-rgb: 190, 24, 93; }
+      .an-pal-5 { --cy: #60a5fa; --cy-rgb: 96, 165, 250; } html:not(.dark) .an-pal-5 { --cy: #1d4ed8; --cy-rgb: 29, 78, 216; }
+      .an-pal-6 { --cy: #fb923c; --cy-rgb: 251, 146, 60; } html:not(.dark) .an-pal-6 { --cy: #c2410c; --cy-rgb: 194, 65, 12; }
+      .an-pal-7 { --cy: #2dd4bf; --cy-rgb: 45, 212, 191; } html:not(.dark) .an-pal-7 { --cy: #0f766e; --cy-rgb: 15, 118, 110; }
+
+      .an-cell-res-pill { font-size: 9.5px; font-weight: 900; padding: 2px 5px; border-radius: 6px; display: inline-flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .an-legend-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.09); display: flex; flex-direction: column; gap: 10px; }
+      html:not(.dark) .an-legend-section { border-top-color: #e2e8f0; }
+      .an-cycle-pills-scroll { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 88px; overflow-y: auto; padding-right: 4px; }
+      .an-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; }
+      .an-legend-item { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 9px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.09); color: #f8fafc; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+      html:not(.dark) .an-legend-item { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+      .an-filter-btn.active-filter, .an-cycle-filter-btn.active-filter { background: rgba(6, 182, 212, 0.22); border: 1.5px solid #06b6d4; color: #ffffff; box-shadow: 0 0 12px rgba(6, 182, 212, 0.35); }
+      html:not(.dark) .an-filter-btn.active-filter, html:not(.dark) .an-cycle-filter-btn.active-filter { background: rgba(8, 145, 178, 0.18); color: #0f172a; }
+      .an-swatch { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+      .an-side-stack { display: flex; flex-direction: column; gap: 16px; }
+      .an-inspector-box { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; padding: 14px; font-size: 12.5px; line-height: 1.5; }
+      html:not(.dark) .an-inspector-box { background: #f8fafc; border-color: #e2e8f0; }
+      .an-stacked-bar { width: 100%; height: 16px; border-radius: 999px; overflow: hidden; display: flex; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); margin: 12px 0; }
+      .an-seg-high { background: linear-gradient(90deg, #f43f5e, #e11d48); transition: width 0.4s ease; }
+      .an-seg-soft { background: #38bdf8; transition: width 0.4s ease; }
+      .an-seg-normal { background: #10b981; transition: width 0.4s ease; }
+      .an-tier-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-radius: 11px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(255, 255, 255, 0.09); font-size: 12px; font-weight: 800; margin-bottom: 6px; }
+      html:not(.dark) .an-tier-row { background: #f8fafc; border-color: #e2e8f0; }
+      .an-bar-chart-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; max-height: 270px; overflow-y: auto; padding-right: 6px; }
+      .an-traj-row { display: flex; flex-direction: column; gap: 4px; cursor: pointer; padding: 4px 6px; border-radius: 10px; }
+      .an-traj-meta { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; }
+      .an-traj-track { width: 100%; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); overflow: hidden; display: flex; }
+      .an-traj-base { height: 100%; }
+      .an-traj-ot { height: 100%; opacity: 0.6; }
+    `;
+    document.head.appendChild(style);
+
+    // 2. Inject Analytics Tab Pane into <main>
+    const mainEl = document.querySelector('main');
+    const sec = document.createElement('section');
+    sec.id = 'tab-content-analytics';
+    sec.className = 'tab-pane space-y-6 hidden';
+    sec.innerHTML = `
+      <div class="an-kpi-grid font-mono">
+        <div class="an-kpi-card">
+          <div class="an-kpi-top"><span>Total Sealed Days</span><span>🛡️</span></div>
+          <div class="an-kpi-val text-emerald-500" id="anKpiTotalSealed">0d</div>
+          <div class="an-kpi-sub" id="anKpiBaseOtSplit">0d Base • +0d OT</div>
+        </div>
+        <div class="an-kpi-card">
+          <div class="an-kpi-top"><span>High-Seal Purity</span><span>❤️</span></div>
+          <div class="an-kpi-val text-rose-500" id="anKpiHighPurity">0%</div>
+          <div class="an-kpi-sub" id="anKpiHighDaysSub">0 ❤️ • 0 💙 • 0 ✓</div>
+        </div>
+        <div class="an-kpi-card">
+          <div class="an-kpi-top"><span>Longest Unbroken</span><span>🔥</span></div>
+          <div class="an-kpi-val text-purple-500" id="anKpiLongestRun">0d</div>
+          <div class="an-kpi-sub" id="anKpiLongestCycleSub">Cycle #--</div>
+        </div>
+        <div class="an-kpi-card">
+          <div class="an-kpi-top"><span>Resolution Outcomes</span><span>🎯</span></div>
+          <div class="an-kpi-val text-amber-500" id="anKpiSuccessRate">0%</div>
+          <div class="an-kpi-sub" id="anKpiOutcomeSummary">0 High • 0 Win • 0 Fail</div>
+        </div>
+      </div>
+
+      <div class="an-grid">
+        <div class="glass-card rounded-3xl p-5 sm:p-6 border">
+          <div class="an-cal-header font-mono">
+            <div class="an-cal-nav">
+              <button type="button" class="an-btn" id="anBtnPrevMonth">◀</button>
+              <div class="an-cal-month-label" id="anCalMonthTitle">--</div>
+              <button type="button" class="an-btn" id="anBtnNextMonth">▶</button>
+            </div>
+            <div class="an-month-pills" id="anQuickMonthPills"></div>
+          </div>
+          <div class="an-cal-weekdays font-mono"><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div><div>SUN</div></div>
+          <div class="an-cal-days font-mono" id="anCalDaysGrid"></div>
+          <div class="an-legend-section font-mono">
+            <div class="an-cycle-pills-scroll" id="anCycleColorLegend"></div>
+            <div class="an-legend-row" id="anDayFilterButtons">
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:high">❤️ High</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:soft">💙 Soft</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:normal"><span class="text-emerald-500 font-black">✓</span> Normal</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:high_success">🎖️ High Win</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:completed">💯 Win</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:premature">❌ Premature</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🚩 Failed</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="type:post_premature_lock">🔒 Post-Breach</button>
+              <button type="button" id="anBtnClearFilter" class="an-legend-item" style="display:none; border-color:#f43f5e; color:#f43f5e;">✕ Show All</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="an-side-stack">
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border font-mono">
+            <div class="flex justify-between items-center mb-2.5">
+              <span class="text-xs sm:text-sm font-black">🔍 Day &amp; Cycle Inspector</span>
+              <span id="anInspDateBadge" class="an-pill-tag">Tap any calendar day</span>
+            </div>
+            <div class="an-inspector-box" id="anInspectorContent">
+              Select any date on the calendar to inspect its cycle details, day count, seal symbol, and resolution outcome.
+            </div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border font-mono">
+            <div class="flex justify-between items-center">
+              <span class="text-xs sm:text-sm font-black">✨ Seal-Tier Distribution</span>
+              <span class="text-xs text-slate-400" id="anSealTotalCountLabel">0 Sealed Days</span>
+            </div>
+            <div class="an-stacked-bar">
+              <div class="an-seg-high" id="anBarSegHigh" style="width:0%;"></div>
+              <div class="an-seg-soft" id="anBarSegSoft" style="width:0%;"></div>
+              <div class="an-seg-normal" id="anBarSegNormal" style="width:0%;"></div>
+            </div>
+            <div class="an-tier-row text-rose-500"><span>❤️ High-Sealed</span><span id="anTierStatHigh">0d (0%)</span></div>
+            <div class="an-tier-row text-sky-400"><span>💙 Soft-Sealed</span><span id="anTierStatSoft">0d (0%)</span></div>
+            <div class="an-tier-row text-emerald-500 mb-0"><span>✓ Normal Sealed</span><span id="anTierStatNormal">0d (0%)</span></div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-5 sm:p-6 border font-mono">
+            <div class="flex justify-between items-center">
+              <span class="text-xs sm:text-sm font-black">📊 Cycle Trajectory &amp; Outcomes</span>
+              <span class="text-xs text-slate-400" id="anTrajTotalCountLabel">Base + Overtime</span>
+            </div>
+            <div class="an-bar-chart-list" id="anTrajectoryChartList"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    mainEl.appendChild(sec);
+
+    // 3. Add Analytics Buttons Right After Hub (Desktop & Mobile Nav)
+    const dNav = document.querySelector('header nav[aria-label="Tabs"]');
+    const dBtn = document.createElement('button');
+    dBtn.id = 'nav-desktop-analytics';
+    dBtn.className = 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-mono transition-all flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+    dBtn.innerHTML = `<span>📊</span><span>Analytics</span>`;
+    dBtn.onclick = () => window.switchTab('analytics');
+    dNav.appendChild(dBtn);
+
+    const mNav = document.querySelector('nav.md\\:hidden');
+    const mBtn = document.createElement('button');
+    mBtn.id = 'nav-mobile-analytics';
+    mBtn.className = 'flex flex-col items-center justify-center p-1.5 rounded-xl text-slate-500 dark:text-slate-400 text-xs font-mono transition';
+    mBtn.innerHTML = `<span class="text-xl">📊</span><span>Analytics</span>`;
+    mBtn.onclick = () => window.switchTab('analytics');
+    mNav.appendChild(mBtn);
+
+    // 4. Analytics Engine
+    let anYear = new Date().getFullYear();
+    let anMonth = new Date().getMonth();
+    let anSelectedISO = null;
+    let anCycleFilter = null;
+    let anDayFilter = null;
+    let anInitSynced = false;
+
+    const PALETTES = [
+      { cls: 'an-pal-0', accent: 'var(--cy)' }, { cls: 'an-pal-1', accent: 'var(--cy)' },
+      { cls: 'an-pal-2', accent: 'var(--cy)' }, { cls: 'an-pal-3', accent: 'var(--cy)' },
+      { cls: 'an-pal-4', accent: 'var(--cy)' }, { cls: 'an-pal-5', accent: 'var(--cy)' },
+      { cls: 'an-pal-6', accent: 'var(--cy)' }, { cls: 'an-pal-7', accent: 'var(--cy)' }
+    ];
+    const pISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const tISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const tDMY = d => d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '--/--/----';
+    const addD = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+    const difD = (a, b) => { const da = new Date(a), db = new Date(b); da.setHours(0,0,0,0); db.setHours(0,0,0,0); return Math.round((da - db) / 86400000); };
+
+    function getRefToday() {
+      const simEl = document.getElementById('simulatedDateInput');
+      return (simEl && simEl.value) ? pISO(simEl.value) : (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+    }
+
+    function readLiveCycles() {
+      const pId = localStorage.getItem('vital_sublimation_active_profile_v1') || 'default';
+      const suf = pId === 'default' ? '' : `_${pId}`;
+      const sim = localStorage.getItem('containment_simulated_date_v10' + suf);
+      if (sim) {
+        const sb = JSON.parse(localStorage.getItem('containment_sim_sandbox_v10' + suf) || 'null');
+        if (sb && Array.isArray(sb.cycles)) return sb.cycles;
+      }
+      const raw = localStorage.getItem('containment_cycles_collection_v10' + suf);
+      if (raw) return JSON.parse(raw);
+      return [{ cycleNumber: 1, startDate: '2026-10-31', baselineDays: 10, status: 'in_progress', dailySeals: {} }];
+    }
+
+    function summary(c) {
+      const start = pISO(c.startDate), base = parseInt(c.baselineDays, 10) || 10, calibDate = addD(start, base + 1), today = getRefToday();
+      const isFinal = (c.status === 'completed' || c.status === 'failed');
+      const endRef = (isFinal && c.resolvedDate) ? pISO(c.resolvedDate) : today;
+      let otDays = 0;
+      if (isFinal && c.resolvedDate) { const d = difD(endRef, calibDate); if (d >= 0) otDays = (c.status === 'completed' && c.isHighSuccess) ? d + 1 : d; }
+      else if (c.status === 'skipped') { const d = difD(endRef, calibDate); if (d > 0) otDays = d; }
+      else if (difD(calibDate, today) < 0) otDays = Math.abs(difD(calibDate, today));
+      const isRes = (c.status === 'completed' || c.status === 'skipped' || c.status === 'failed');
+      let baseSealed = isRes ? difD(endRef, start) : Math.max(0, difD(today, start) - 1);
+      baseSealed = Math.max(0, Math.min(base, baseSealed));
+      if (c.status === 'failed' && c.isPrematureBreach) { baseSealed = Math.max(0, Math.min(base, difD(endRef, start) - 1)); otDays = 0; }
+      const totalSealed = baseSealed + otDays;
+      let high = 0, soft = 0;
+      for (let d = 1; d <= totalSealed; d++) {
+        const tier = (c.dailySeals && c.dailySeals[tISO(addD(start, d))]) || 'normal';
+        if (tier === 'high') high++; else if (tier === 'soft') soft++;
+      }
+      return { start, base, calibDate, baseSealed, otDays, totalSealed, high, soft, normal: Math.max(0, totalSealed - high - soft) };
+    }
+
+    function buildMap(list) {
+      const map = {}, today = getRefToday();
+      list.forEach((c, idx) => {
+        const s = summary(c), pal = PALETTES[idx % PALETTES.length];
+        const isPrem = Boolean(c.status === 'failed' && c.isPrematureBreach), isFinal = (c.status === 'completed' || c.status === 'failed');
+        const resDate = c.resolvedDate ? pISO(c.resolvedDate) : null, resDay = resDate ? difD(resDate, s.start) : null;
+        let endDay = isPrem && resDay !== null ? Math.max(resDay, s.base + 1) : isFinal && resDay !== null ? resDay : c.status === 'skipped' ? Math.max(s.base + 1, difD(today, s.start)) : Math.max(0, difD(today, s.start));
+        for (let d = 1; d <= endDay; d++) {
+          const dDate = addD(s.start, d), iso = tISO(dDate), tier = (c.dailySeals && c.dailySeals[iso]) || 'normal', isOT = d > s.base;
+          if (isPrem && resDay !== null && d > resDay) { map[iso] = { type: 'post_premature_lock', cycle: c, pal, dayNum: d, isOT: false, tier: null }; continue; }
+          if (resDay !== null && d === resDay) {
+            let resKind = 'completed', resIcon = '💯';
+            if (c.status === 'completed' && c.isHighSuccess) { resKind = 'high_success'; resIcon = '🎖️'; }
+            else if (c.status === 'skipped') { resKind = 'skipped'; resIcon = isOT ? '⚡' : ''; }
+            else if (c.status === 'failed') { resKind = isPrem ? 'premature' : 'failed'; resIcon = isPrem ? '❌' : '🚩'; }
+            map[iso] = { type: 'resolution', resKind, resIcon, cycle: c, pal, dayNum: d, isOT, tier: (c.status === 'skipped' && difD(dDate, today) < 0) ? tier : null };
+            continue;
+          }
+          if (!isFinal && difD(dDate, today) === 0) { map[iso] = { type: 'active_today', cycle: c, pal, dayNum: d, isOT, tier: null }; continue; }
+          map[iso] = { type: 'sealed', cycle: c, pal, dayNum: d, isOT, tier };
+        }
+      });
+      return map;
+    }
+
+    const hasFilter = () => Boolean(anDayFilter || anCycleFilter !== null);
+    function matches(info) {
+      if (!hasFilter()) return true;
+      if (!info) return false;
+      if (anCycleFilter !== null && info.cycle.cycleNumber !== anCycleFilter) return false;
+      if (anDayFilter) {
+        const [k, v] = anDayFilter.split(':');
+        if (k === 'seal') return info.tier === v;
+        if (k === 'res') return info.type === 'resolution' && info.resKind === v;
+        if (k === 'type') return info.type === v;
+      }
+      return true;
+    }
+
+    function getAvailMonths(list, map) {
+      const mm = new Map();
+      if (hasFilter()) {
+        Object.entries(map).forEach(([iso, info]) => {
+          if (matches(info)) { const d = pISO(iso), k = `${d.getFullYear()}-${String(d.getMonth()).padStart(2,'0')}`; if (!mm.has(k)) mm.set(k, { year: d.getFullYear(), month: d.getMonth() }); }
+        });
+      } else {
+        list.forEach(c => [addD(pISO(c.startDate), 1), c.resolvedDate ? pISO(c.resolvedDate) : getRefToday()].forEach(d => {
+          const k = `${d.getFullYear()}-${String(d.getMonth()).padStart(2,'0')}`; if (!mm.has(k)) mm.set(k, { year: d.getFullYear(), month: d.getMonth() });
+        }));
+      }
+      return Array.from(mm.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(e => e[1]);
+    }
+
+    function renderAnalytics() {
+      const list = readLiveCycles();
+      if (!anInitSynced && list.length) {
+        const last = list[list.length - 1], ref = pISO(last.resolvedDate || last.startDate);
+        anYear = ref.getFullYear(); anMonth = ref.getMonth(); anSelectedISO = tISO(ref); anInitSynced = true;
+      }
+      const map = buildMap(list);
+      if (hasFilter()) {
+        const av = getAvailMonths(list, map);
+        if (av.length && !av.some(m => m.year === anYear && m.month === anMonth)) { anYear = av[0].year; anMonth = av[0].month; }
+      }
+
+      let totS = 0, totB = 0, totOT = 0, hT = 0, sT = 0, nT = 0, dS = 0, dH = 0, dSo = 0, dN = 0, longR = 0, longC = '--', hW = 0, sW = 0, fW = 0, maxSc = 10;
+      const sums = list.map((c, idx) => { const s = summary(c); maxSc = Math.max(maxSc, s.totalSealed, s.base); return { c, s, idx }; });
+      const traj = document.getElementById('anTrajectoryChartList');
+      traj.innerHTML = '';
+      document.getElementById('anTrajTotalCountLabel').textContent = `${list.length} Cycle${list.length === 1 ? '' : 's'} • Base + OT`;
+
+      sums.forEach(({ c, s, idx }) => {
+        const pal = PALETTES[idx % PALETTES.length];
+        totS += s.totalSealed; totB += s.baseSealed; totOT += s.otDays; hT += s.high; sT += s.soft; nT += s.normal;
+        if (anCycleFilter === null || c.cycleNumber === anCycleFilter) { dS += s.totalSealed; dH += s.high; dSo += s.soft; dN += s.normal; }
+        if (s.totalSealed >= longR) { longR = s.totalSealed; longC = `#${c.cycleNumber}`; }
+        if (c.status === 'completed') { if (c.isHighSuccess) hW++; else sW++; } else if (c.status === 'failed') fW++;
+
+        let chip = c.status === 'completed' && c.isHighSuccess ? `<span class="text-violet-400">✦ High Success</span>`
+          : c.status === 'completed' ? `<span class="text-emerald-400">✓ Success (${c.durationMinutes || 15}m)</span>`
+          : c.status === 'skipped' ? `<span class="text-purple-400">⏳ Overtime Active</span>`
+          : c.status === 'failed' ? `<span class="text-rose-400">${c.isPrematureBreach ? '⚡ Premature' : '✕ Failed'}</span>`
+          : `<span class="text-cyan-400">⚡ Active</span>`;
+        const row = document.createElement('div');
+        row.className = 'an-traj-row hover:bg-slate-500/10 ' + pal.cls;
+        row.innerHTML = `
+          <div class="an-traj-meta"><span><span style="color:${pal.accent};">● Cycle #${c.cycleNumber}</span> • ${chip}</span><span class="text-slate-400">${s.totalSealed}d (${s.baseSealed}B + ${s.otDays}OT)</span></div>
+          <div class="an-traj-track"><div class="an-traj-base" style="width:${(s.baseSealed/maxSc)*100}%; background:${pal.accent};"></div><div class="an-traj-ot" style="width:${(s.otDays/maxSc)*100}%; background:${pal.accent};"></div></div>`;
+        row.onclick = () => { anCycleFilter = (anCycleFilter === c.cycleNumber) ? null : c.cycleNumber; renderAnalytics(); };
+        traj.appendChild(row);
+      });
+
+      document.getElementById('anKpiTotalSealed').textContent = `${totS}d`;
+      document.getElementById('anKpiBaseOtSplit').textContent = `${totB}d Base • +${totOT}d OT`;
+      document.getElementById('anKpiHighPurity').textContent = `${totS > 0 ? Math.round((hT / totS) * 100) : 0}%`;
+      document.getElementById('anKpiHighDaysSub').textContent = `${hT} ❤️ • ${sT} 💙 • ${nT} ✓`;
+      document.getElementById('anKpiLongestRun').textContent = `${longR}d`;
+      document.getElementById('anKpiLongestCycleSub').textContent = `Cycle ${longC}`;
+      const resTot = hW + sW + fW;
+      document.getElementById('anKpiSuccessRate').textContent = `${resTot > 0 ? Math.round(((hW + sW) / resTot) * 100) : 100}%`;
+      document.getElementById('anKpiOutcomeSummary').textContent = `${hW} High • ${sW} Win • ${fW} Fail`;
+
+      const dHP = dS > 0 ? Math.round((dH / dS) * 100) : 0, dSP = dS > 0 ? Math.round((dSo / dS) * 100) : 0, dNP = dS > 0 ? Math.max(0, 100 - dHP - dSP) : 0;
+      document.getElementById('anSealTotalCountLabel').textContent = `${anCycleFilter !== null ? `Cycle #${anCycleFilter} • ` : ''}${dS} Sealed Day${dS === 1 ? '' : 's'}`;
+      document.getElementById('anBarSegHigh').style.width = `${dHP}%`;
+      document.getElementById('anBarSegSoft').style.width = `${dSP}%`;
+      document.getElementById('anBarSegNormal').style.width = `${dNP}%`;
+      document.getElementById('anTierStatHigh').textContent = `${dH}d (${dHP}%)`;
+      document.getElementById('anTierStatSoft').textContent = `${dSo}d (${dSP}%)`;
+      document.getElementById('anTierStatNormal').textContent = `${dN}d (${dNP}%)`;
+
+      // Cycle Pills
+      const leg = document.getElementById('anCycleColorLegend');
+      leg.innerHTML = '';
+      list.forEach((c, idx) => {
+        const pal = PALETTES[idx % PALETTES.length], b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'an-legend-item an-cycle-filter-btn ' + pal.cls + (anCycleFilter === c.cycleNumber ? ' active-filter' : '');
+        b.innerHTML = `<span class="an-swatch" style="background:${pal.accent};"></span><span style="color:${pal.accent};">Cycle #${c.cycleNumber}</span>`;
+        b.onclick = () => { anCycleFilter = (anCycleFilter === c.cycleNumber) ? null : c.cycleNumber; renderAnalytics(); };
+        leg.appendChild(b);
+      });
+
+      document.querySelectorAll('.an-filter-btn').forEach(b => b.classList.toggle('active-filter', b.dataset.filter === anDayFilter));
+      document.getElementById('anBtnClearFilter').style.display = hasFilter() ? 'inline-flex' : 'none';
+
+      // Month Pills
+      const pills = document.getElementById('anQuickMonthPills');
+      pills.innerHTML = '';
+      const av = getAvailMonths(list, map);
+      av.forEach(({ year, month }) => {
+        const d = new Date(year, month, 1), b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'an-month-pill font-mono' + (year === anYear && month === anMonth ? ' active' : '');
+        b.textContent = d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+        b.onclick = () => { anYear = year; anMonth = month; renderAnalytics(); };
+        pills.appendChild(b);
+      });
+      if (hasFilter()) {
+        const idx = av.findIndex(m => m.year === anYear && m.month === anMonth);
+        document.getElementById('anBtnPrevMonth').disabled = idx <= 0;
+        document.getElementById('anBtnNextMonth').disabled = idx === -1 || idx >= av.length - 1;
+      } else {
+        document.getElementById('anBtnPrevMonth').disabled = false;
+        document.getElementById('anBtnNextMonth').disabled = false;
+      }
+
+      // Calendar Grid
+      const mDate = new Date(anYear, anMonth, 1);
+      document.getElementById('anCalMonthTitle').textContent = mDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      const grid = document.getElementById('anCalDaysGrid');
+      grid.innerHTML = '';
+      for (let i = 0; i < (mDate.getDay() + 6) % 7; i++) { const e = document.createElement('div'); e.className = 'an-cal-cell empty'; grid.appendChild(e); }
+      const dim = new Date(anYear, anMonth + 1, 0).getDate(), fAct = hasFilter();
+      const sym = t => t === 'high' ? `<span class="an-cell-seal-icon">❤️</span>` : t === 'soft' ? `<span class="an-cell-seal-icon">💙</span>` : t === 'normal' ? `<span class="an-cell-seal-icon text-emerald-500 font-black">✓</span>` : '';
+
+      for (let day = 1; day <= dim; day++) {
+        const iso = tISO(new Date(anYear, anMonth, day)), info = map[iso], ok = matches(info);
+        const cell = document.createElement('div');
+        cell.className = 'an-cal-cell';
+        let bar = '', tr = '', bot = '';
+        if (info && ok) {
+          cell.classList.add(info.pal.cls);
+          cell.classList.add(info.pal.cls);
+          if (info.dayNum === 1) cell.classList.add('is-start');
+          bar = `<div class="an-cell-left-bar" style="background:${info.pal.accent};"></div>`;
+          const cycleStartBadge = info.dayNum === 1 ? `<span class="an-cell-cycle-num">#${info.cycle.cycleNumber}</span>` : '';
+          if (info.type === 'sealed') {
+            tr = sym(info.tier);
+            bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}${info.isOT ? ' ⚡' : ''}</div>${cycleStartBadge}`;
+          } else if (info.type === 'resolution') {
+            tr = info.resIcon
+              ? `<span class="an-cell-seal-icon">${info.resIcon}</span>`
+              : (info.tier ? sym(info.tier) : '');
+            bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
+          } else if (info.type === 'post_premature_lock') {
+            tr = `<span class="an-cell-seal-icon">🔒</span>`;
+            bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
+          } else if (info.type === 'active_today') {
+            tr = `<span class="an-cell-seal-icon" style="color:${info.pal.accent};">●</span>`;
+            bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum} Live</div>${cycleStartBadge}`;
+          }
+        } else if (fAct) cell.style.opacity = '0.25';
+        cell.innerHTML = `${bar}<div class="an-cell-top"><span>${String(day).padStart(2,'0')}</span>${tr}</div><div class="an-cell-bottom">${bot}</div>`;
+        cell.onclick = () => { anSelectedISO = iso; inspectDay(iso, map); };
+        grid.appendChild(cell);
+      }
+      if (anSelectedISO) inspectDay(anSelectedISO, map);
+    }
+
+    function inspectDay(iso, map) {
+      const info = map[iso], d = pISO(iso);
+      document.getElementById('anInspDateBadge').textContent = tDMY(d);
+      const box = document.getElementById('anInspectorContent');
+      if (!info) { box.innerHTML = `<span class="text-slate-400">No cycle day logged on ${tDMY(d)}.</span>`; return; }
+      const c = info.cycle, s = summary(c);
+      let line = info.type === 'sealed' ? `<strong>Day ${info.dayNum}</strong> (${info.isOT ? 'Overtime' : 'Baseline'}) • <strong>${info.tier === 'high' ? '❤️ High-Sealed' : info.tier === 'soft' ? '💙 Soft-Sealed' : '✓ Normal Sealed'}</strong>.`
+        : info.type === 'resolution' ? `<strong>Day ${info.dayNum}</strong> • <strong>${info.resKind === 'high_success' ? '🎖️ High Success' : info.resKind === 'completed' ? `💯 Successful (${c.durationMinutes || 15}m)` : info.resKind === 'skipped' ? 'Overtime Activated' : (c.isPrematureBreach ? '❌ Premature Breach' : `🚩 Failed (${c.durationMinutes || 0}m)`)}</strong>.`
+        : info.type === 'post_premature_lock' ? `<strong>Day ${info.dayNum}</strong> • 🔒 Cooldown day after premature breach.`
+        : `<strong>Day ${info.dayNum}</strong> • Active containment day in progress.`;
+      box.innerHTML = `<div class="flex justify-between mb-1.5"><strong class="${info.pal.cls}" style="color:${info.pal.accent};">● Cycle #${c.cycleNumber} (${c.baselineDays}D)</strong><span class="text-emerald-400">${s.totalSealed}d Sealed</span></div><div class="mb-1.5">${line}</div><div class="text-xs text-slate-400">Span: Day 1 (${tDMY(addD(s.start, 1))}) → ${c.resolvedDate ? `Resolved ${tDMY(pISO(c.resolvedDate))}` : `Calib Gate ${tDMY(s.calibDate)}`}${c.notes ? `<div class="mt-1 text-slate-200">Notes: <em>${c.notes}</em></div>` : ''}</div>`;
+    }
+
+    function shiftMonth(delta) {
+      const list = readLiveCycles(), map = buildMap(list);
+      if (hasFilter()) {
+        const av = getAvailMonths(list, map), idx = av.findIndex(m => m.year === anYear && m.month === anMonth) + delta;
+        if (idx >= 0 && idx < av.length) { anYear = av[idx].year; anMonth = av[idx].month; renderAnalytics(); }
+        return;
+      }
+      anMonth += delta;
+      if (anMonth < 0) { anMonth = 11; anYear--; }
+      if (anMonth > 11) { anMonth = 0; anYear++; }
+      renderAnalytics();
+    }
+    document.getElementById('anBtnPrevMonth').onclick = () => shiftMonth(-1);
+    document.getElementById('anBtnNextMonth').onclick = () => shiftMonth(1);
+    document.querySelectorAll('.an-filter-btn').forEach(b => {
+      b.onclick = () => { anDayFilter = (anDayFilter === b.dataset.filter) ? null : b.dataset.filter; renderAnalytics(); };
+    });
+    document.getElementById('anBtnClearFilter').onclick = () => { anCycleFilter = null; anDayFilter = null; renderAnalytics(); };
+
+    // 5. Wait for <script type="module"> to attach window.switchTab before wrapping it
+    function bindModuleHooks() {
+      if (typeof window.switchTab !== 'function') {
+        setTimeout(bindModuleHooks, 30);
+        return;
+      }
+      const origSwitchTab = window.switchTab;
+      window.switchTab = function(tabId) {
+        origSwitchTab(tabId);
+        const pane = document.getElementById('tab-content-analytics');
+        const deskBtn = document.getElementById('nav-desktop-analytics');
+        const mobBtn = document.getElementById('nav-mobile-analytics');
+        if (tabId === 'analytics') {
+          pane.classList.remove('hidden');
+          pane.classList.add('block');
+          deskBtn.className = "tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-mono transition-all flex items-center space-x-2 text-cyan-600 dark:text-cyan-400 bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700";
+          mobBtn.className = "flex flex-col items-center justify-center p-1.5 rounded-xl text-cyan-600 dark:text-cyan-400 font-bold text-xs font-mono transition scale-105";
+          renderAnalytics();
+        } else {
+          pane.classList.add('hidden');
+          pane.classList.remove('block');
+          deskBtn.className = "tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-mono transition-all flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
+          mobBtn.className = "flex flex-col items-center justify-center p-1.5 rounded-xl text-slate-500 dark:text-slate-400 text-xs font-mono transition";
+        }
+      };
+
+      ['triggerUndo', 'triggerRedo'].forEach(fnName => {
+        if (typeof window[fnName] === 'function') {
+          const origFn = window[fnName];
+          window[fnName] = function() {
+            origFn.apply(this, arguments);
+            if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) {
+              renderAnalytics();
+            }
+          };
+        }
+      });
+    }
+    bindModuleHooks();
+  })();
+  </script>
+
+
 </body>
 </html>
