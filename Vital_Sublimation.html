@@ -5296,7 +5296,25 @@
       .an-cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
       .an-cell-left-bar { position: absolute; left: 0; top: 12px; bottom: 12px; width: 2.5px; border-radius: 0 3px 3px 0; pointer-events: none; }
       .an-cell-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
-      .an-cell-seal-icon { font-size: 13px; line-height: 1; }
+      .an-cell-seal-icon {
+        font-size: 9.5px; /* Keep 13px in Vital_Sublimation_4.html */
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      @keyframes anHeartbeat {
+        0%, 100% { transform: scale(1); }
+        12% { transform: scale(1.28); }
+        22% { transform: scale(1.02); }
+        34% { transform: scale(1.20); }
+        46% { transform: scale(1); }
+      }
+      .an-cell-seal-icon.is-res {
+        animation: anHeartbeat 2.2s ease-in-out infinite;
+      }
+
       .an-cell-bottom { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 3px; margin-top: 4px; }
       .an-cell-day-label { font-size: 11px; font-weight: 900; }
             .an-cell-cycle-num {
@@ -5317,6 +5335,13 @@
         border-bottom: 2px solid var(--cy);
         border-radius: 6px 14px 14px 6px;
       }
+
+      @keyframes anBottomEdgeSweep {
+        0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+        50% { box-shadow: inset 0 -2px 0 0 var(--cy); }
+      }
+      .an-cal-cell.has-res { animation: anBottomEdgeSweep 2s ease-in-out infinite; }
+
       .an-cal-cell.is-start .an-cell-left-bar {
         display: none;
       }
@@ -5405,7 +5430,7 @@
               <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:high">❤️ High</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:soft">💙 Soft</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="seal:normal"><span class="text-emerald-500 font-black">✓</span> Normal</button>
-              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:high_success">🎖️ High Win</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:high_success">🏅 High Win</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:completed">✨ Win</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:premature">❌ Premature</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🚩 Failed</button>
@@ -5541,7 +5566,7 @@
           if (isPrem && resDay !== null && d > resDay) { map[iso] = { type: 'post_premature_lock', cycle: c, pal, dayNum: d, isOT: false, tier: null }; continue; }
           if (resDay !== null && d === resDay) {
             let resKind = 'completed', resIcon = '✨';
-            if (c.status === 'completed' && c.isHighSuccess) { resKind = 'high_success'; resIcon = '🎖️'; }
+            if (c.status === 'completed' && c.isHighSuccess) { resKind = 'high_success'; resIcon = '🏅'; }
             else if (c.status === 'skipped') { resKind = 'skipped'; resIcon = isOT ? '⚡' : ''; }
             else if (c.status === 'failed') { resKind = isPrem ? 'premature' : 'failed'; resIcon = isPrem ? '❌' : '🚩'; }
             map[iso] = { type: 'resolution', resKind, resIcon, cycle: c, pal, dayNum: d, isOT, tier: (c.status === 'skipped' && difD(dDate, today) < 0) ? tier : null };
@@ -5607,7 +5632,7 @@
         if (s.totalSealed >= longR) { longR = s.totalSealed; longC = `#${c.cycleNumber}`; }
         if (c.status === 'completed') { if (c.isHighSuccess) hW++; else sW++; } else if (c.status === 'failed') fW++;
 
-        let chip = c.status === 'completed' && c.isHighSuccess ? `<span class="text-violet-400">🎖️ High Success</span>`
+        let chip = c.status === 'completed' && c.isHighSuccess ? `<span class="text-violet-400">🏅 High Success</span>`
           : c.status === 'completed' ? `<span class="text-emerald-400">✨ Success (${c.durationMinutes || 15}m)</span>`
           : c.status === 'skipped' ? `<span class="text-purple-400">⏳ Overtime Active</span>`
           : c.status === 'failed' ? `<span class="text-rose-400">${c.isPrematureBreach ? '❌ Premature' : '🚩 Failed'}</span>`
@@ -5694,6 +5719,7 @@
           cell.classList.add(info.pal.cls);
           cell.classList.add(info.pal.cls);
           if (info.dayNum === 1) cell.classList.add('is-start');
+          if (info.type === 'resolution') cell.classList.add('has-res');
           bar = `<div class="an-cell-left-bar" style="background:${info.pal.accent};"></div>`;
           const cycleStartBadge = info.dayNum === 1 ? `<span class="an-cell-cycle-num">${info.cycle.cycleNumber}</span>` : '';
           if (info.type === 'sealed') {
@@ -5701,7 +5727,7 @@
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}${info.isOT ? ' ⚡' : ''}</div>${cycleStartBadge}`;
           } else if (info.type === 'resolution') {
             tr = info.resIcon
-              ? `<span class="an-cell-seal-icon">${info.resIcon}</span>`
+              ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>`
               : (info.tier ? sym(info.tier) : '');
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
           } else if (info.type === 'post_premature_lock') {
@@ -5726,7 +5752,7 @@
       if (!info) { box.innerHTML = `<span class="text-slate-400">No cycle day logged on ${tDMY(d)}.</span>`; return; }
       const c = info.cycle, s = summary(c);
       let line = info.type === 'sealed' ? `<strong>Day ${info.dayNum}</strong> (${info.isOT ? 'Overtime' : 'Baseline'}) • <strong>${info.tier === 'high' ? '❤️ High-Sealed' : info.tier === 'soft' ? '💙 Soft-Sealed' : '✓ Normal Sealed'}</strong>.`
-        : info.type === 'resolution' ? `<strong>Day ${info.dayNum}</strong> • <strong>${info.resKind === 'high_success' ? '🎖️ High Success' : info.resKind === 'completed' ? `✨ Successful (${c.durationMinutes || 15}m)` : info.resKind === 'skipped' ? 'Overtime Activated' : (c.isPrematureBreach ? '❌ Premature Breach' : `🚩 Failed (${c.durationMinutes || 0}m)`)}</strong>.`
+        : info.type === 'resolution' ? `<strong>Day ${info.dayNum}</strong> • <strong>${info.resKind === 'high_success' ? '🏅 High Success' : info.resKind === 'completed' ? `✨ Successful (${c.durationMinutes || 15}m)` : info.resKind === 'skipped' ? 'Overtime Activated' : (c.isPrematureBreach ? '❌ Premature Breach' : `🚩 Failed (${c.durationMinutes || 0}m)`)}</strong>.`
         : info.type === 'post_premature_lock' ? `<strong>Day ${info.dayNum}</strong> • 🔒 Cooldown day after premature breach.`
         : `<strong>Day ${info.dayNum}</strong> • Active containment day in progress.`;
       box.innerHTML = `<div class="flex justify-between mb-1.5"><strong class="${info.pal.cls}" style="color:${info.pal.accent};">● Cycle #${c.cycleNumber} (${c.baselineDays}D)</strong><span class="text-emerald-400">${s.totalSealed}d Sealed</span></div><div class="mb-1.5">${line}</div><div class="text-xs text-slate-400">Span: Day 1 (${tDMY(addD(s.start, 1))}) → ${c.resolvedDate ? `Resolved ${tDMY(pISO(c.resolvedDate))}` : `Calib Gate ${tDMY(s.calibDate)}`}${c.notes ? `<div class="mt-1 text-slate-200">Notes: <em>${c.notes}</em></div>` : ''}</div>`;
