@@ -5448,7 +5448,7 @@
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:high_success">🏅 High Win</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:completed">✨ Win</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:premature">❌ Premature</button>
-              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🥀 Failed</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🚩 Failed</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="type:post_premature_lock">🔒 Post-Breach</button>
               <button type="button" id="anBtnClearFilter" class="an-legend-item" style="display:none; border-color:#f43f5e; color:#f43f5e;">✕ Show All</button>
             </div>
@@ -5583,7 +5583,7 @@
             let resKind = 'completed', resIcon = '✨';
             if (c.status === 'completed' && c.isHighSuccess) { resKind = 'high_success'; resIcon = '🏅'; }
             else if (c.status === 'skipped') { resKind = 'skipped'; resIcon = isOT ? '⚡' : ''; }
-            else if (c.status === 'failed') { resKind = isPrem ? 'premature' : 'failed'; resIcon = isPrem ? '❌' : '🥀'; }
+            else if (c.status === 'failed') { resKind = isPrem ? 'premature' : 'failed'; resIcon = isPrem ? '❌' : '🚩'; }
             map[iso] = { type: 'resolution', resKind, resIcon, cycle: c, pal, dayNum: d, isOT, tier: (c.status === 'skipped' && difD(dDate, today) < 0) ? tier : null };
             continue;
           }
@@ -5650,7 +5650,7 @@
         let chip = c.status === 'completed' && c.isHighSuccess ? `<span class="text-violet-400">🏅 High Success</span>`
           : c.status === 'completed' ? `<span class="text-emerald-400">✨ Success (${c.durationMinutes || 15}m)</span>`
           : c.status === 'skipped' ? `<span class="text-purple-400">⏳ Overtime Active</span>`
-          : c.status === 'failed' ? `<span class="text-rose-400">${c.isPrematureBreach ? '❌ Premature' : '🥀 Failed'}</span>`
+          : c.status === 'failed' ? `<span class="text-rose-400">${c.isPrematureBreach ? '❌ Premature' : '🚩 Failed'}</span>`
           : `<span class="text-cyan-400">⚡ Active</span>`;
         const row = document.createElement('div');
         row.className = 'an-traj-row hover:bg-slate-500/10 ' + pal.cls;
@@ -5767,7 +5767,7 @@
       if (!info) { box.innerHTML = `<span class="text-slate-400">No cycle day logged on ${tDMY(d)}.</span>`; return; }
       const c = info.cycle, s = summary(c);
       let line = info.type === 'sealed' ? `<strong>Day ${info.dayNum}</strong> (${info.isOT ? 'Overtime' : 'Baseline'}) • <strong>${info.tier === 'high' ? '❤️ High-Sealed' : info.tier === 'soft' ? '💙 Soft-Sealed' : '✓ Normal Sealed'}</strong>.`
-        : info.type === 'resolution' ? `<strong>Day ${info.dayNum}</strong> • <strong>${info.resKind === 'high_success' ? '🏅 High Success' : info.resKind === 'completed' ? `✨ Successful (${c.durationMinutes || 15}m)` : info.resKind === 'skipped' ? 'Overtime Activated' : (c.isPrematureBreach ? '❌ Premature Breach' : `🥀 Failed (${c.durationMinutes || 0}m)`)}</strong>.`
+        : info.type === 'resolution' ? `<strong>Day ${info.dayNum}</strong> • <strong>${info.resKind === 'high_success' ? '🏅 High Success' : info.resKind === 'completed' ? `✨ Successful (${c.durationMinutes || 15}m)` : info.resKind === 'skipped' ? 'Overtime Activated' : (c.isPrematureBreach ? '❌ Premature Breach' : `🚩 Failed (${c.durationMinutes || 0}m)`)}</strong>.`
         : info.type === 'post_premature_lock' ? `<strong>Day ${info.dayNum}</strong> • 🔒 Cooldown day after premature breach.`
         : `<strong>Day ${info.dayNum}</strong> • Active containment day in progress.`;
       box.innerHTML = `<div class="flex justify-between mb-1.5"><strong class="${info.pal.cls}" style="color:${info.pal.accent};">● Cycle #${c.cycleNumber} (${c.baselineDays}D)</strong><span class="text-emerald-400">${s.totalSealed}d Sealed</span></div><div class="mb-1.5">${line}</div><div class="text-xs text-slate-400">Span: Day 1 (${tDMY(addD(s.start, 1))}) → ${c.resolvedDate ? `Resolved ${tDMY(pISO(c.resolvedDate))}` : `Calib Gate ${tDMY(s.calibDate)}`}${c.notes ? `<div class="mt-1 text-slate-200">Notes: <em>${c.notes}</em></div>` : ''}</div>`;
