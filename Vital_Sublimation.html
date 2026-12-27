@@ -5372,9 +5372,27 @@
       .an-cell-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
       .an-cell-seal-icon { font-size: 9.5px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 
-      .an-cal-cell.has-res {
-        box-shadow: inset 0 -2px 0 0 var(--cy);
+      .an-cell-left-bar { z-index: 3; }
+      .an-cell-top, .an-cell-bottom { position: relative; z-index: 2; }
+      .an-cal-cell.has-res .an-cell-top span,
+      .an-cal-cell.has-res .an-cell-day-label { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+      html:not(.dark) .an-cal-cell.has-res .an-cell-top span,
+      html:not(.dark) .an-cal-cell.has-res .an-cell-day-label { text-shadow: 0 0 4px rgba(255, 255, 255, 0.95); }
+      .an-res-wm {
+        position: absolute;
+        top: 50%;
+        right: -4px;
+        transform: translateY(-50%);
+        font-size: 45px;
+        line-height: 1;
+        opacity: 1;
+        pointer-events: none;
+        user-select: none;
+        z-index: 0;
+        // -webkit-mask-image: radial-gradient(circle at 70% center, rgba(0,0,0,1) 30%, rgba(0,0,0,0.08) 100%);
+        // mask-image: radial-gradient(circle at 70% center, rgba(0,0,0,1) 30%, rgba(0,0,0,0.08) 100%);
       }
+      
 
       .an-cell-bottom { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 3px; margin-top: 4px; }
       .an-cell-day-label { font-size: 11px; font-weight: 900; }
@@ -5821,7 +5839,7 @@
         const iso = tISO(new Date(anYear, anMonth, day)), info = map[iso], ok = matches(info);
         const cell = document.createElement('div');
         cell.className = 'an-cal-cell';
-        let bar = '', tr = '', bot = '';
+        let bar = '', wm = '', tr = '', bot = '';
         if (info && ok) {
           cell.classList.add(info.pal.cls);
           if (info.dayNum === 1) cell.classList.add('is-start');
@@ -5832,7 +5850,8 @@
             tr = sym(info.tier);
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}${info.isOT ? ' ⚡' : ''}</div>${cycleStartBadge}`;
           } else if (info.type === 'resolution') {
-            tr = info.resIcon ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>` : (info.tier ? sym(info.tier) : '');
+            wm = info.resIcon ? `<span class="an-res-wm">${info.resIcon}</span>` : '';
+            tr = info.resIcon ? '' : (info.tier ? sym(info.tier) : '');
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
           } else if (info.type === 'post_premature_lock') {
             tr = `<span class="an-cell-seal-icon">🔒</span>`;
@@ -5842,7 +5861,7 @@
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum} Live</div>${cycleStartBadge}`;
           }
         } else if (fAct) cell.style.opacity = '0.25';
-        cell.innerHTML = `${bar}<div class="an-cell-top"><span>${String(day).padStart(2,'0')}</span>${tr}</div><div class="an-cell-bottom">${bot}</div>`;
+        cell.innerHTML = `${bar}${wm}<div class="an-cell-top"><span>${String(day).padStart(2,'0')}</span>${tr}</div><div class="an-cell-bottom">${bot}</div>`;
         cell.onclick = () => {
           anSelectedISO = iso;
           inspectDay(iso, map);
