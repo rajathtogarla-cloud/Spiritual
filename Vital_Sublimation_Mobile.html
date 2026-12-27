@@ -1296,7 +1296,6 @@
       background: linear-gradient(90deg, var(--cyan), var(--teal), var(--emerald));
       border-radius: 999px 0 0 999px;
       transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      animation: barPulse 2.4s ease-in-out infinite;
     }
 
     .bar-overtime {
@@ -1304,7 +1303,6 @@
       background: linear-gradient(90deg, var(--purple), var(--indigo));
       border-radius: 0 999px 999px 0;
       transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      animation: barPulsePurple 2.4s ease-in-out infinite;
     }
 
     /* Wave Dial Container & Centered Counter */
@@ -1433,6 +1431,22 @@
       justify-content: space-between;
       margin-top: 4px;
     }
+
+    /* Scope progress bar pulses to active Dashboard only */
+    #tab-dashboard.active .bar-baseline {
+      animation: barPulse 2.4s ease-in-out infinite;
+    }
+    #tab-dashboard.active .bar-overtime {
+      animation: barPulsePurple 2.4s ease-in-out infinite;
+    }
+
+    /* Pause all CSS animations when the screen/app is hidden */
+    html.page-hidden *,
+    html.page-hidden *::before,
+    html.page-hidden *::after {
+      animation-play-state: paused !important;
+    }
+
   </style>
 </head>
 
@@ -3089,8 +3103,10 @@
       playTone('click');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (id === 'dashboard') {
-        setTimeout(resizeCometTrack, 20);
+        setTimeout(() => { resizeCometTrack(); startMasterLoop(); }, 20);
         checkAndPromptUnevaluatedAudit();
+      } else {
+        stopMasterLoop();
       }
     }
 
@@ -4414,11 +4430,34 @@
       }
     }
 
+    let masterRafId = null;
+
+    function startMasterLoop() {
+      if (masterRafId !== null) return;
+      if (currentTab !== 'dashboard' || document.hidden) return;
+      masterRafId = requestAnimationFrame(masterAnimationLoop);
+    }
+
+    function stopMasterLoop() {
+      if (masterRafId !== null) {
+        cancelAnimationFrame(masterRafId);
+        masterRafId = null;
+      }
+    }
+
     function masterAnimationLoop() {
+      masterRafId = null;
+      if (currentTab !== 'dashboard' || document.hidden) return;
       renderWaveDial();
       renderCometConduit();
-      requestAnimationFrame(masterAnimationLoop);
+      masterRafId = requestAnimationFrame(masterAnimationLoop);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      document.documentElement.classList.toggle('page-hidden', document.hidden);
+      if (document.hidden) stopMasterLoop();
+      else startMasterLoop();
+    });
 
     /* ---------------- RENDER DASHBOARD ---------------- */
     function renderEmptyDashboard() {
@@ -5000,6 +5039,9 @@
     /* ---------------- STOPWATCH & BOUNDARY GAUGES ---------------- */
     let timerInt = null;
     let timerSecs = 0;
+    let timerStartMs = 0;
+    let timerAccumulatedSec = 0;
+    let lastTimerZone = '';
     let isRunning = false;
 
     function toggleStopwatch() {
@@ -5007,37 +5049,41 @@
       const st = document.getElementById('timerStatus');
       if (isRunning) {
         clearInterval(timerInt);
+        timerInt = null;
+        timerAccumulatedSec = Math.floor((Date.now() - timerStartMs) / 1000);
+        timerSecs = timerAccumulatedSec;
         isRunning = false;
-        // Amber/Orange for Resume Timer
         btn.textContent = 'Resume Timer';
         btn.style.background = '#d97706';
-        btn.style.boxShadow = '0 4px 16px rgba(217, 119, 6, 0.4)';
         st.textContent = 'Paused';
         playTone('click');
       } else {
         isRunning = true;
-        // Red for Pause Timer
+        timerStartMs = Date.now() - (timerAccumulatedSec * 1000);
         btn.textContent = 'Pause Timer';
         btn.style.background = '#e11d48';
-        btn.style.boxShadow = '0 4px 16px rgba(225, 29, 72, 0.4)';
         st.textContent = 'Active Running';
         playTone('start');
         timerInt = setInterval(() => {
-          timerSecs++;
-          updateTimerDisplay();
+          const nextSec = Math.floor((Date.now() - timerStartMs) / 1000);
+          if (nextSec !== timerSecs) {
+            timerSecs = nextSec;
+            updateTimerDisplay();
+          }
         }, 1000);
       }
     }
 
     function resetStopwatch() {
       clearInterval(timerInt);
+      timerInt = null;
       isRunning = false;
       timerSecs = 0;
+      timerAccumulatedSec = 0;
+      lastTimerZone = '';
       const btn = document.getElementById('btnTimerToggle');
-      // Reset button back to Cyan
       btn.textContent = 'Start Session Timer';
       btn.style.background = 'var(--cyan)';
-      btn.style.boxShadow = '0 4px 16px rgba(6, 182, 212, 0.3)';
       document.getElementById('timerStatus').textContent = 'Standby';
       updateTimerDisplay();
       playTone('click');
@@ -5051,39 +5097,43 @@
       const fill = document.getElementById('timerProgressFill');
 
       el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      fill.style.width = `${Math.min(100, (timerSecs / 1800) * 100)}%`;
 
-      const pct = Math.min(100, (timerSecs / 1800) * 100);
-      fill.style.width = `${pct}%`;
+      let nextZone = 'pre';
+      if (timerSecs >= 600 && timerSecs <= 1200) nextZone = 'target';
+      else if (timerSecs > 1200 && timerSecs < 1800) nextZone = 'warn';
+      else if (timerSecs >= 1800) nextZone = 'ceiling';
 
-      el.classList.remove('timer-pulse', 'timer-bounce');
-
-      if (timerSecs < 600) {
-        el.style.color = 'var(--text)';
-        zone.textContent = 'Pre-Target Zone (00:00 – 10:00)';
-        zone.style.color = 'var(--text-muted)';
-        fill.style.background = 'var(--cyan)';
-      } else if (timerSecs >= 600 && timerSecs <= 1200) {
-        el.style.color = 'var(--emerald)';
-        el.classList.add('timer-pulse');
-        zone.textContent = '🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session';
-        zone.style.color = 'var(--emerald)';
-        fill.style.background = 'var(--emerald)';
-        if (timerSecs === 600 || timerSecs === 1200) playTone('beep');
-      } else if (timerSecs > 1200 && timerSecs < 1800) {
-        el.style.color = 'var(--amber)';
-        el.classList.add('timer-pulse');
-        zone.textContent = '⚠️ OVER TARGET: Approaching 30m Hard Ceiling';
-        zone.style.color = 'var(--amber)';
-        fill.style.background = 'var(--amber)';
-      } else {
-        el.style.color = 'var(--rose)';
-        el.classList.add('timer-bounce');
-        zone.textContent = '🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW';
-        zone.style.color = 'var(--rose)';
-        fill.style.background = 'var(--rose)';
-        if (timerSecs % 2 === 0) playTone('alarm');
+      if (nextZone !== lastTimerZone) {
+        lastTimerZone = nextZone;
+        el.classList.remove('timer-pulse', 'timer-bounce');
+        if (nextZone === 'pre') {
+          el.style.color = 'var(--text)';
+          zone.textContent = 'Pre-Target Zone (00:00 – 10:00)';
+          zone.style.color = 'var(--text-muted)';
+          fill.style.background = 'var(--cyan)';
+        } else if (nextZone === 'target') {
+          el.style.color = 'var(--emerald)';
+          zone.textContent = '🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session';
+          zone.style.color = 'var(--emerald)';
+          fill.style.background = 'var(--emerald)';
+        } else if (nextZone === 'warn') {
+          el.style.color = 'var(--amber)';
+          zone.textContent = '⚠️ OVER TARGET: Approaching 30m Hard Ceiling';
+          zone.style.color = 'var(--amber)';
+          fill.style.background = 'var(--amber)';
+        } else {
+          el.style.color = 'var(--rose)';
+          zone.textContent = '🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW';
+          zone.style.color = 'var(--rose)';
+          fill.style.background = 'var(--rose)';
+        }
       }
+
+      if (timerSecs === 600 || timerSecs === 1200) playTone('beep');
+      else if (timerSecs >= 1800 && timerSecs % 2 === 0) playTone('alarm');
     }
+
 
     function transferTimer(isSuccess) {
       const mins = Math.max(1, Math.round(timerSecs / 60));
@@ -5730,7 +5780,7 @@
       renderApp();                 // Paints cached UI in 0ms
       switchTab('dashboard');
       checkAndPromptUnevaluatedAudit();
-      requestAnimationFrame(masterAnimationLoop);
+      startMasterLoop();
     });
   </script>
 
@@ -5763,57 +5813,18 @@
       .an-cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
       .an-cell-left-bar { position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 0 3px 3px 0; pointer-events: none; }
       .an-cell-top { display: flex; justify-content: space-between; align-items: center; gap: 1px; font-size: 9.5px; font-weight: 800; line-height: 1; }
-            .an-cell-seal-icon {
-        font-size: 9.5px; /* Keep 13px in Vital_Sublimation_4.html */
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
+      .an-cell-seal-icon { font-size: 9.5px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 
-      @keyframes anHeartbeat {
-        0%, 100% { transform: scale(1); }
-        12% { transform: scale(1.28); }
-        22% { transform: scale(1.02); }
-        34% { transform: scale(1.20); }
-        46% { transform: scale(1); }
-      }
-      .an-cell-seal-icon.is-res {
-        animation: anHeartbeat 2.2s ease-in-out infinite;
+      .an-cal-cell.has-res {
+        box-shadow: inset 0 -2px 0 0 var(--cy);
       }
 
       .an-cell-bottom { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 1px; margin-top: 2px; }
       .an-cell-day-label { font-size: 9px; font-weight: 900; line-height: 1; }
-      .an-cell-cycle-num {
-        font-size: 8px;
-        font-weight: 900;
-        background: var(--cy);
-        color: #020617;
-        padding: 1.5px 3.5px;
-        border-radius: 4px;
-        line-height: 1;
-        letter-spacing: -0.2px;
-      }
-
+      .an-cell-cycle-num { font-size: 8px; font-weight: 900; background: var(--cy); color: #020617; padding: 1.5px 3.5px; border-radius: 4px; line-height: 1; letter-spacing: -0.2px; }
       html.light .an-cell-cycle-num { color: #ffffff; }
-
-      .an-cal-cell.is-start {
-        border-left: 3px solid var(--cy);
-        border-top: 1.5px solid var(--cy);
-        border-bottom: 1.5px solid var(--cy);
-        border-radius: 5px 9px 9px 5px;
-      }
-
-      @keyframes anBottomEdgeSweep {
-        0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-        50% { box-shadow: inset 0 -2px 0 0 var(--cy); }
-      }
-      .an-cal-cell.has-res { animation: anBottomEdgeSweep 2s ease-in-out infinite; }
-
-
-      .an-cal-cell.is-start .an-cell-left-bar {
-        display: none;
-      }
+      .an-cal-cell.is-start { border-left: 3px solid var(--cy); border-top: 1.5px solid var(--cy); border-bottom: 1.5px solid var(--cy); border-radius: 5px 9px 9px 5px; }
+      .an-cal-cell.is-start .an-cell-left-bar { display: none; }
 
       .an-pal-0 { --cy: #22d3ee; --cy-rgb: 34, 211, 238; } html.light .an-pal-0 { --cy: #0e7490; --cy-rgb: 14, 116, 144; }
       .an-pal-1 { --cy: #c084fc; --cy-rgb: 192, 132, 252; } html.light .an-pal-1 { --cy: #7e22ce; --cy-rgb: 126, 34, 206; }
@@ -5824,7 +5835,6 @@
       .an-pal-6 { --cy: #fb923c; --cy-rgb: 251, 146, 60; } html.light .an-pal-6 { --cy: #c2410c; --cy-rgb: 194, 65, 12; }
       .an-pal-7 { --cy: #2dd4bf; --cy-rgb: 45, 212, 191; } html.light .an-pal-7 { --cy: #0f766e; --cy-rgb: 15, 118, 110; }
 
-      .an-cell-res-pill { font-size: 8.5px; font-weight: 900; padding: 1.5px 4px; border-radius: 5px; display: inline-flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
       .an-legend-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--card-border); display: flex; flex-direction: column; gap: 8px; }
       .an-cycle-pills-scroll { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-height: 82px; overflow-y: auto; padding-right: 4px; }
       .an-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
@@ -5844,6 +5854,28 @@
       .an-traj-track { width: 100%; height: 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--card-border); overflow: hidden; display: flex; }
       .an-traj-base { height: 100%; }
       .an-traj-ot { height: 100%; opacity: 0.6; }
+
+      .an-badge-overlay {
+        position: fixed; inset: 0; z-index: 120;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: none; align-items: center; justify-content: center;
+        padding: 20px; cursor: pointer;
+      }
+      .an-badge-overlay.open { display: flex; }
+      .an-badge-popup {
+        min-width: 220px; max-width: 300px; padding: 24px 20px;
+        border-radius: 24px; background: #0f172a;
+        border: 2px solid var(--cy, #06b6d4);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+        text-align: center;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+      }
+      html.light .an-badge-popup { background: #ffffff; color: #0f172a; }
+      .an-badge-popup-icon { font-size: 60px; line-height: 1.05; }
+      .an-badge-popup-label { font-size: 15px; font-weight: 900; }
+      .an-badge-popup-meta { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
     `;
     document.head.appendChild(style);
 
@@ -5897,6 +5929,7 @@
             <button type="button" class="an-legend-item an-filter-btn" data-filter="res:completed">✨ Win</button>
             <button type="button" class="an-legend-item an-filter-btn" data-filter="res:premature">❌ Premature</button>
             <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🚩 Failed</button>
+            <button type="button" class="an-legend-item an-filter-btn" data-filter="calib:all">🎯 Calib</button>
             <button type="button" class="an-legend-item an-filter-btn" data-filter="type:post_premature_lock">🔒 Post-Breach</button>
             <button type="button" id="anBtnClearFilter" class="an-legend-item" style="display:none; border-color:var(--rose); color:var(--rose);">✕ Show All</button>
           </div>
@@ -5937,6 +5970,18 @@
       </div>
     `;
     mainEl.appendChild(sec);
+
+    // Badge Overlay Modal
+    let anOpenBadgeISO = null;
+    const badgeOverlay = document.createElement('div');
+    badgeOverlay.id = 'anBadgeOverlay';
+    badgeOverlay.className = 'an-badge-overlay mono';
+    badgeOverlay.innerHTML = `<div class="an-badge-popup" id="anBadgePopup"></div>`;
+    badgeOverlay.onclick = () => {
+      badgeOverlay.classList.remove('open');
+      anOpenBadgeISO = null;
+    };
+    document.body.appendChild(badgeOverlay);
 
     // 3. Add Analytics Button Right After Hub in Bottom Nav
     const navBar = document.querySelector('.bottom-tab-bar');
@@ -6031,6 +6076,42 @@
       return map;
     }
 
+    function toggleBadgeOverlay(iso, info) {
+      if (!info || anOpenBadgeISO === iso) {
+        badgeOverlay.classList.remove('open');
+        anOpenBadgeISO = null;
+        return;
+      }
+      let icon = '•', label = 'Active Day';
+      if (info.type === 'sealed') {
+        icon = info.tier === 'high' ? '❤️' : info.tier === 'soft' ? '💙' : '✓';
+        label = info.tier === 'high' ? 'High-Sealed' : info.tier === 'soft' ? 'Soft-Sealed' : 'Normal Sealed';
+      } else if (info.type === 'resolution') {
+        icon = info.resIcon || '✨';
+        label = info.resKind === 'high_success' ? 'High Win'
+          : info.resKind === 'completed' ? 'Win'
+          : info.resKind === 'premature' ? 'Premature Breach'
+          : info.resKind === 'failed' ? 'Failed'
+          : 'Overtime Activated';
+      } else if (info.type === 'post_premature_lock') {
+        icon = '🔒';
+        label = 'Post-Breach Lock';
+      } else if (info.type === 'active_today') {
+        icon = '●';
+        label = 'Active Today';
+      }
+      const popup = document.getElementById('anBadgePopup');
+      popup.className = `an-badge-popup ${info.pal.cls}`;
+      popup.innerHTML = `
+        <div class="an-badge-popup-icon">${icon}</div>
+        <div class="an-badge-popup-label" style="color:${info.pal.accent};">${label}</div>
+        <div class="an-badge-popup-meta">Cycle #${info.cycle.cycleNumber} • Day ${info.dayNum} • ${tDMY(pISO(iso))}</div>
+        <div class="an-badge-popup-meta" style="font-size:10px; opacity:0.75;">Tap again to close</div>
+      `;
+      anOpenBadgeISO = iso;
+      badgeOverlay.classList.add('open');
+    }
+
     const hasFilter = () => Boolean(anDayFilter || anCycleFilter !== null);
     function matches(info) {
       if (!hasFilter()) return true;
@@ -6040,6 +6121,7 @@
         const [k, v] = anDayFilter.split(':');
         if (k === 'seal') return info.tier === v;
         if (k === 'res') return info.type === 'resolution' && info.resKind === v;
+        if (k === 'calib') return info.type === 'resolution' && ['high_success', 'completed', 'premature', 'failed'].includes(info.resKind);
         if (k === 'type') return info.type === v;
       }
       return true;
@@ -6077,13 +6159,15 @@
       traj.innerHTML = '';
       document.getElementById('anTrajTotalCountLabel').textContent = `${list.length} Cycle${list.length === 1 ? '' : 's'} • Base + OT`;
 
-      sums.forEach(({ c, s, idx }) => {
-        const pal = PALETTES[idx % PALETTES.length];
+      sums.forEach(({ c, s }) => {
         totS += s.totalSealed; totB += s.baseSealed; totOT += s.otDays; hT += s.high; sT += s.soft; nT += s.normal;
         if (anCycleFilter === null || c.cycleNumber === anCycleFilter) { dS += s.totalSealed; dH += s.high; dSo += s.soft; dN += s.normal; }
         if (s.totalSealed >= longR) { longR = s.totalSealed; longC = `#${c.cycleNumber}`; }
         if (c.status === 'completed') { if (c.isHighSuccess) hW++; else sW++; } else if (c.status === 'failed') fW++;
+      });
 
+      sums.slice().reverse().forEach(({ c, s, idx }) => {
+        const pal = PALETTES[idx % PALETTES.length];
         let chip = c.status === 'completed' && c.isHighSuccess ? `<span style="color:#a78bfa;">🏅 High Success</span>`
           : c.status === 'completed' ? `<span style="color:var(--emerald);">✨ Success (${c.durationMinutes || 15}m)</span>`
           : c.status === 'skipped' ? `<span style="color:var(--purple);">⏳ Overtime Active</span>`
@@ -6117,7 +6201,6 @@
       document.getElementById('anTierStatSoft').textContent = `${dSo}d (${dSP}%)`;
       document.getElementById('anTierStatNormal').textContent = `${dN}d (${dNP}%)`;
 
-      // Cycle Pills
       const leg = document.getElementById('anCycleColorLegend');
       leg.innerHTML = '';
       list.forEach((c, idx) => {
@@ -6132,7 +6215,6 @@
       document.querySelectorAll('.an-filter-btn').forEach(b => b.classList.toggle('active-filter', b.dataset.filter === anDayFilter));
       document.getElementById('anBtnClearFilter').style.display = hasFilter() ? 'inline-flex' : 'none';
 
-      // Month Pills
       const pills = document.getElementById('anQuickMonthPills');
       pills.innerHTML = '';
       const av = getAvailMonths(list, map);
@@ -6153,7 +6235,6 @@
         document.getElementById('anBtnNextMonth').disabled = false;
       }
 
-      // Calendar Grid
       const mDate = new Date(anYear, anMonth, 1);
       document.getElementById('anCalMonthTitle').textContent = mDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
       const grid = document.getElementById('anCalDaysGrid');
@@ -6169,7 +6250,6 @@
         let bar = '', tr = '', bot = '';
         if (info && ok) {
           cell.classList.add(info.pal.cls);
-          cell.classList.add(info.pal.cls);
           if (info.dayNum === 1) cell.classList.add('is-start');
           if (info.type === 'resolution') cell.classList.add('has-res');
           bar = `<div class="an-cell-left-bar" style="background:${info.pal.accent};"></div>`;
@@ -6178,9 +6258,7 @@
             tr = sym(info.tier);
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}${info.isOT ? ' ⚡' : ''}</div>${cycleStartBadge}`;
           } else if (info.type === 'resolution') {
-            tr = info.resIcon
-              ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>`
-              : (info.tier ? sym(info.tier) : '');
+            tr = info.resIcon ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>` : (info.tier ? sym(info.tier) : '');
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
           } else if (info.type === 'post_premature_lock') {
             tr = `<span class="an-cell-seal-icon">🔒</span>`;
@@ -6191,7 +6269,12 @@
           }
         } else if (fAct) cell.style.opacity = '0.25';
         cell.innerHTML = `${bar}<div class="an-cell-top"><span>${String(day).padStart(2,'0')}</span>${tr}</div><div class="an-cell-bottom">${bot}</div>`;
-        cell.onclick = () => { anSelectedISO = iso; inspectDay(iso, map); };
+        cell.onclick = () => {
+          anSelectedISO = iso;
+          inspectDay(iso, map);
+          if (info && ok) toggleBadgeOverlay(iso, info);
+          else { badgeOverlay.classList.remove('open'); anOpenBadgeISO = null; }
+        };
         grid.appendChild(cell);
       }
       if (anSelectedISO) inspectDay(anSelectedISO, map);
@@ -6229,7 +6312,7 @@
     });
     document.getElementById('anBtnClearFilter').onclick = () => { anCycleFilter = null; anDayFilter = null; renderAnalytics(); };
 
-    // 5. Wait for <script type="module"> to attach window.switchTab before wrapping it
+    // 5. Wrap switchTab & Undo/Redo
     function bindModuleHooks() {
       if (typeof window.switchTab !== 'function') {
         setTimeout(bindModuleHooks, 30);
@@ -6241,6 +6324,7 @@
         document.getElementById('tab-analytics').classList.toggle('active', id === 'analytics');
         document.getElementById('navAnalytics').classList.toggle('active', id === 'analytics');
         if (id === 'analytics') renderAnalytics();
+        else { badgeOverlay.classList.remove('open'); anOpenBadgeISO = null; }
       };
 
       ['triggerUndo', 'triggerRedo'].forEach(fnName => {
@@ -6257,6 +6341,7 @@
     }
     bindModuleHooks();
   })();
+
   </script>
 
 
