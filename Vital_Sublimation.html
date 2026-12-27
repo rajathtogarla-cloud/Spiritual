@@ -8,7 +8,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Google Fonts: Inter & JetBrains Mono --->
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -290,6 +290,14 @@
       background: rgba(124, 58, 237, 0.12);
       border: 1px solid rgba(124, 58, 237, 0.35);
     }
+
+    /* Pause all CSS animations when the tab/screen is hidden */
+    html.page-hidden *,
+    html.page-hidden *::before,
+    html.page-hidden *::after {
+      animation-play-state: paused !important;
+    }
+
   </style>
 </head>
 
@@ -2830,9 +2838,12 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       if (tabId === 'dashboard') {
-        setTimeout(resizeCometTrack, 25);
+        setTimeout(() => { resizeCometTrack(); startMasterLoop(); }, 25);
         checkDashboardUnevaluatedSeals(false);
+      } else {
+        stopMasterLoop();
       }
+
     }
 
     function eraseSimulationResultsIfAny() {
@@ -3413,11 +3424,34 @@
       }
     }
 
+    let masterRafId = null;
+
+    function startMasterLoop() {
+      if (masterRafId !== null) return;
+      if (currentTab !== 'dashboard' || document.hidden) return;
+      masterRafId = requestAnimationFrame(masterAnimationLoop);
+    }
+
+    function stopMasterLoop() {
+      if (masterRafId !== null) {
+        cancelAnimationFrame(masterRafId);
+        masterRafId = null;
+      }
+    }
+
     function masterAnimationLoop() {
+      masterRafId = null;
+      if (currentTab !== 'dashboard' || document.hidden) return;
       renderWaveDial();
       renderCometConduit();
-      requestAnimationFrame(masterAnimationLoop);
+      masterRafId = requestAnimationFrame(masterAnimationLoop);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      document.documentElement.classList.toggle('page-hidden', document.hidden);
+      if (document.hidden) stopMasterLoop();
+      else startMasterLoop();
+    });
 
     /* -------------------------------------------------------------
        TAB 1: DASHBOARD RENDERER (DASHBOARD-ONLY DISPLAY LOGIC)
@@ -4020,11 +4054,17 @@
        ------------------------------------------------------------- */
     let timerInterval = null;
     let timerSeconds = 0;
+    let timerStartMs = 0;
+    let timerAccumulatedSec = 0;
+    let lastTimerZone = '';
     let isTimerRunning = false;
 
     function toggleTimer() {
       if (isTimerRunning) {
         clearInterval(timerInterval);
+        timerInterval = null;
+        timerAccumulatedSec = Math.floor((Date.now() - timerStartMs) / 1000);
+        timerSeconds = timerAccumulatedSec;
         isTimerRunning = false;
         document.getElementById('btnStartTimer').textContent = 'Resume Timer';
         document.getElementById('btnStartTimer').className = "flex-1 py-3 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm font-mono transition";
@@ -4032,18 +4072,28 @@
         playTone('click');
       } else {
         isTimerRunning = true;
+        timerStartMs = Date.now() - (timerAccumulatedSec * 1000);
         document.getElementById('btnStartTimer').textContent = 'Pause Timer';
         document.getElementById('btnStartTimer').className = "flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm font-mono transition";
         document.getElementById('timerStatusPill').textContent = 'Active Running';
         playTone('start');
-        timerInterval = setInterval(() => { timerSeconds++; updateTimerUI(); }, 1000);
+        timerInterval = setInterval(() => {
+          const nextSec = Math.floor((Date.now() - timerStartMs) / 1000);
+          if (nextSec !== timerSeconds) {
+            timerSeconds = nextSec;
+            updateTimerUI();
+          }
+        }, 1000);
       }
     }
 
     function resetTimer() {
       clearInterval(timerInterval);
+      timerInterval = null;
       isTimerRunning = false;
       timerSeconds = 0;
+      timerAccumulatedSec = 0;
+      lastTimerZone = '';
       document.getElementById('btnStartTimer').textContent = 'Start Session Timer';
       document.getElementById('btnStartTimer').className = "flex-1 py-3 px-4 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs sm:text-sm font-mono shadow-md shadow-cyan-600/30 transition";
       document.getElementById('timerStatusPill').textContent = 'Standby';
@@ -4054,38 +4104,47 @@
     function updateTimerUI() {
       const mins = Math.floor(timerSeconds / 60);
       const secs = timerSeconds % 60;
-      const display = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       const stopwatchEl = document.getElementById('stopwatchDisplay');
       const zoneEl = document.getElementById('timerZoneIndicator');
       const fillEl = document.getElementById('timerProgressFill');
 
-      stopwatchEl.textContent = display;
+      stopwatchEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       fillEl.style.width = `${Math.min(100, (timerSeconds / 1800) * 100)}%`;
 
-      if (timerSeconds < 600) {
-        stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-slate-900 dark:text-white";
-        zoneEl.textContent = "Pre-Target Zone (00:00 – 10:00)";
-        zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-slate-500";
-        fillEl.className = "h-full bg-cyan-500 transition-all duration-300";
-      } else if (timerSeconds >= 600 && timerSeconds <= 1200) {
-        stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 animate-pulse";
-        zoneEl.textContent = "🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session";
-        zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-emerald-600 dark:text-emerald-400";
-        fillEl.className = "h-full bg-emerald-500 transition-all duration-300";
-        if (timerSeconds === 600 || timerSeconds === 1200) playTone('beep');
-      } else if (timerSeconds > 1200 && timerSeconds < 1800) {
-        stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400";
-        zoneEl.textContent = "⚠️ OVER TARGET: Approaching 30m Hard Ceiling";
-        zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-amber-600 dark:text-amber-400";
-        fillEl.className = "h-full bg-amber-500 transition-all duration-300";
-      } else {
-        stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400 animate-bounce";
-        zoneEl.textContent = "🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW";
-        zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-rose-600 dark:text-rose-400";
-        fillEl.className = "h-full bg-rose-600 transition-all duration-300";
-        if (timerSeconds % 2 === 0) playTone('alarm');
+      let nextZone = 'pre';
+      if (timerSeconds >= 600 && timerSeconds <= 1200) nextZone = 'target';
+      else if (timerSeconds > 1200 && timerSeconds < 1800) nextZone = 'warn';
+      else if (timerSeconds >= 1800) nextZone = 'ceiling';
+
+      if (nextZone !== lastTimerZone) {
+        lastTimerZone = nextZone;
+        if (nextZone === 'pre') {
+          stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-slate-900 dark:text-white";
+          zoneEl.textContent = "Pre-Target Zone (00:00 – 10:00)";
+          zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-slate-500";
+          fillEl.className = "h-full bg-cyan-500";
+        } else if (nextZone === 'target') {
+          stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400";
+          zoneEl.textContent = "🎯 OPTIMAL TARGET WINDOW (10–20 MINS) • Conclude Session";
+          zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-emerald-600 dark:text-emerald-400";
+          fillEl.className = "h-full bg-emerald-500";
+        } else if (nextZone === 'warn') {
+          stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400";
+          zoneEl.textContent = "⚠️ OVER TARGET: Approaching 30m Hard Ceiling";
+          zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-amber-600 dark:text-amber-400";
+          fillEl.className = "h-full bg-amber-500";
+        } else {
+          stopwatchEl.className = "text-6xl sm:text-7xl font-black font-mono tracking-tight text-rose-600 dark:text-rose-400";
+          zoneEl.textContent = "🛑 30-MINUTE HARD CEILING BREACHED • TERMINATE NOW";
+          zoneEl.className = "text-xs sm:text-sm font-mono mt-3 font-bold text-rose-600 dark:text-rose-400";
+          fillEl.className = "h-full bg-rose-600";
+        }
       }
+
+      if (timerSeconds === 600 || timerSeconds === 1200) playTone('beep');
+      else if (timerSeconds >= 1800 && timerSeconds % 2 === 0) playTone('alarm');
     }
+
 
     function transferTimerToLogger(isSuccess) {
       const elapsedMins = Math.max(1, Math.round(timerSeconds / 60));
@@ -5147,7 +5206,7 @@
     resizeCometTrack();
     renderApp();
     switchTab('dashboard');
-    requestAnimationFrame(masterAnimationLoop);
+    startMasterLoop();
 
     setTimeout(() => {
       resizeCometTrack();
@@ -5311,55 +5370,18 @@
       .an-cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
       .an-cell-left-bar { position: absolute; left: 0; top: 12px; bottom: 12px; width: 2.5px; border-radius: 0 3px 3px 0; pointer-events: none; }
       .an-cell-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
-      .an-cell-seal-icon {
-        font-size: 9.5px; /* Keep 13px in Vital_Sublimation_4.html */
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
+      .an-cell-seal-icon { font-size: 9.5px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 
-      @keyframes anHeartbeat {
-        0%, 100% { transform: scale(1); }
-        12% { transform: scale(1.28); }
-        22% { transform: scale(1.02); }
-        34% { transform: scale(1.20); }
-        46% { transform: scale(1); }
-      }
-      .an-cell-seal-icon.is-res {
-        animation: anHeartbeat 2.2s ease-in-out infinite;
+      .an-cal-cell.has-res {
+        box-shadow: inset 0 -2px 0 0 var(--cy);
       }
 
       .an-cell-bottom { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 3px; margin-top: 4px; }
       .an-cell-day-label { font-size: 11px; font-weight: 900; }
-            .an-cell-cycle-num {
-        font-size: 9.5px;
-        font-weight: 900;
-        background: var(--cy);
-        color: #020617;
-        padding: 2px 5px;
-        border-radius: 5px;
-        line-height: 1;
-        letter-spacing: -0.2px;
-      }
+      .an-cell-cycle-num { font-size: 9.5px; font-weight: 900; background: var(--cy); color: #020617; padding: 2px 5px; border-radius: 5px; line-height: 1; letter-spacing: -0.2px; }
       html:not(.dark) .an-cell-cycle-num { color: #ffffff; }
-
-      .an-cal-cell.is-start {
-        border-left: 4px solid var(--cy);
-        border-top: 2px solid var(--cy);
-        border-bottom: 2px solid var(--cy);
-        border-radius: 6px 14px 14px 6px;
-      }
-
-      @keyframes anBottomEdgeSweep {
-        0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-        50% { box-shadow: inset 0 -2px 0 0 var(--cy); }
-      }
-      .an-cal-cell.has-res { animation: anBottomEdgeSweep 2s ease-in-out infinite; }
-
-      .an-cal-cell.is-start .an-cell-left-bar {
-        display: none;
-      }
+      .an-cal-cell.is-start { border-left: 4px solid var(--cy); border-top: 2px solid var(--cy); border-bottom: 2px solid var(--cy); border-radius: 6px 14px 14px 6px; }
+      .an-cal-cell.is-start .an-cell-left-bar { display: none; }
 
       .an-pal-0 { --cy: #22d3ee; --cy-rgb: 34, 211, 238; } html:not(.dark) .an-pal-0 { --cy: #0e7490; --cy-rgb: 14, 116, 144; }
       .an-pal-1 { --cy: #c084fc; --cy-rgb: 192, 132, 252; } html:not(.dark) .an-pal-1 { --cy: #7e22ce; --cy-rgb: 126, 34, 206; }
@@ -5370,7 +5392,6 @@
       .an-pal-6 { --cy: #fb923c; --cy-rgb: 251, 146, 60; } html:not(.dark) .an-pal-6 { --cy: #c2410c; --cy-rgb: 194, 65, 12; }
       .an-pal-7 { --cy: #2dd4bf; --cy-rgb: 45, 212, 191; } html:not(.dark) .an-pal-7 { --cy: #0f766e; --cy-rgb: 15, 118, 110; }
 
-      .an-cell-res-pill { font-size: 9.5px; font-weight: 900; padding: 2px 5px; border-radius: 6px; display: inline-flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
       .an-legend-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.09); display: flex; flex-direction: column; gap: 10px; }
       html:not(.dark) .an-legend-section { border-top-color: #e2e8f0; }
       .an-cycle-pills-scroll { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 88px; overflow-y: auto; padding-right: 4px; }
@@ -5395,6 +5416,28 @@
       .an-traj-track { width: 100%; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); overflow: hidden; display: flex; }
       .an-traj-base { height: 100%; }
       .an-traj-ot { height: 100%; opacity: 0.6; }
+
+      .an-badge-overlay {
+        position: fixed; inset: 0; z-index: 120;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        display: none; align-items: center; justify-content: center;
+        padding: 20px; cursor: pointer;
+      }
+      .an-badge-overlay.open { display: flex; }
+      .an-badge-popup {
+        min-width: 220px; max-width: 320px; padding: 26px 24px;
+        border-radius: 26px; background: #0f172a;
+        border: 2px solid var(--cy, #06b6d4);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+        text-align: center;
+        display: flex; flex-direction: column; align-items: center; gap: 8px;
+      }
+      html:not(.dark) .an-badge-popup { background: #ffffff; color: #0f172a; }
+      .an-badge-popup-icon { font-size: 64px; line-height: 1.05; }
+      .an-badge-popup-label { font-size: 16px; font-weight: 900; }
+      .an-badge-popup-meta { font-size: 12px; color: #94a3b8; font-weight: 700; }
     `;
     document.head.appendChild(style);
 
@@ -5449,6 +5492,7 @@
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:completed">✨ Win</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:premature">❌ Premature</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="res:failed">🚩 Failed</button>
+              <button type="button" class="an-legend-item an-filter-btn" data-filter="calib:all">🎯 Calib</button>
               <button type="button" class="an-legend-item an-filter-btn" data-filter="type:post_premature_lock">🔒 Post-Breach</button>
               <button type="button" id="anBtnClearFilter" class="an-legend-item" style="display:none; border-color:#f43f5e; color:#f43f5e;">✕ Show All</button>
             </div>
@@ -5492,6 +5536,18 @@
       </div>
     `;
     mainEl.appendChild(sec);
+
+    // Badge Overlay Modal
+    let anOpenBadgeISO = null;
+    const badgeOverlay = document.createElement('div');
+    badgeOverlay.id = 'anBadgeOverlay';
+    badgeOverlay.className = 'an-badge-overlay font-mono';
+    badgeOverlay.innerHTML = `<div class="an-badge-popup" id="anBadgePopup"></div>`;
+    badgeOverlay.onclick = () => {
+      badgeOverlay.classList.remove('open');
+      anOpenBadgeISO = null;
+    };
+    document.body.appendChild(badgeOverlay);
 
     // 3. Add Analytics Buttons Right After Hub (Desktop & Mobile Nav)
     const dNav = document.querySelector('header nav[aria-label="Tabs"]');
@@ -5594,6 +5650,42 @@
       return map;
     }
 
+    function toggleBadgeOverlay(iso, info) {
+      if (!info || anOpenBadgeISO === iso) {
+        badgeOverlay.classList.remove('open');
+        anOpenBadgeISO = null;
+        return;
+      }
+      let icon = '•', label = 'Active Day';
+      if (info.type === 'sealed') {
+        icon = info.tier === 'high' ? '❤️' : info.tier === 'soft' ? '💙' : '✓';
+        label = info.tier === 'high' ? 'High-Sealed' : info.tier === 'soft' ? 'Soft-Sealed' : 'Normal Sealed';
+      } else if (info.type === 'resolution') {
+        icon = info.resIcon || '✨';
+        label = info.resKind === 'high_success' ? 'High Win'
+          : info.resKind === 'completed' ? 'Win'
+          : info.resKind === 'premature' ? 'Premature Breach'
+          : info.resKind === 'failed' ? 'Failed'
+          : 'Overtime Activated';
+      } else if (info.type === 'post_premature_lock') {
+        icon = '🔒';
+        label = 'Post-Breach Lock';
+      } else if (info.type === 'active_today') {
+        icon = '●';
+        label = 'Active Today';
+      }
+      const popup = document.getElementById('anBadgePopup');
+      popup.className = `an-badge-popup ${info.pal.cls}`;
+      popup.innerHTML = `
+        <div class="an-badge-popup-icon">${icon}</div>
+        <div class="an-badge-popup-label" style="color:${info.pal.accent};">${label}</div>
+        <div class="an-badge-popup-meta">Cycle #${info.cycle.cycleNumber} • Day ${info.dayNum} • ${tDMY(pISO(iso))}</div>
+        <div class="an-badge-popup-meta" style="font-size:10px; opacity:0.75;">Click again to close</div>
+      `;
+      anOpenBadgeISO = iso;
+      badgeOverlay.classList.add('open');
+    }
+
     const hasFilter = () => Boolean(anDayFilter || anCycleFilter !== null);
     function matches(info) {
       if (!hasFilter()) return true;
@@ -5603,6 +5695,7 @@
         const [k, v] = anDayFilter.split(':');
         if (k === 'seal') return info.tier === v;
         if (k === 'res') return info.type === 'resolution' && info.resKind === v;
+        if (k === 'calib') return info.type === 'resolution' && ['high_success', 'completed', 'premature', 'failed'].includes(info.resKind);
         if (k === 'type') return info.type === v;
       }
       return true;
@@ -5640,13 +5733,15 @@
       traj.innerHTML = '';
       document.getElementById('anTrajTotalCountLabel').textContent = `${list.length} Cycle${list.length === 1 ? '' : 's'} • Base + OT`;
 
-      sums.forEach(({ c, s, idx }) => {
-        const pal = PALETTES[idx % PALETTES.length];
+      sums.forEach(({ c, s }) => {
         totS += s.totalSealed; totB += s.baseSealed; totOT += s.otDays; hT += s.high; sT += s.soft; nT += s.normal;
         if (anCycleFilter === null || c.cycleNumber === anCycleFilter) { dS += s.totalSealed; dH += s.high; dSo += s.soft; dN += s.normal; }
         if (s.totalSealed >= longR) { longR = s.totalSealed; longC = `#${c.cycleNumber}`; }
         if (c.status === 'completed') { if (c.isHighSuccess) hW++; else sW++; } else if (c.status === 'failed') fW++;
+      });
 
+      sums.slice().reverse().forEach(({ c, s, idx }) => {
+        const pal = PALETTES[idx % PALETTES.length];
         let chip = c.status === 'completed' && c.isHighSuccess ? `<span class="text-violet-400">🏅 High Success</span>`
           : c.status === 'completed' ? `<span class="text-emerald-400">✨ Success (${c.durationMinutes || 15}m)</span>`
           : c.status === 'skipped' ? `<span class="text-purple-400">⏳ Overtime Active</span>`
@@ -5680,7 +5775,6 @@
       document.getElementById('anTierStatSoft').textContent = `${dSo}d (${dSP}%)`;
       document.getElementById('anTierStatNormal').textContent = `${dN}d (${dNP}%)`;
 
-      // Cycle Pills
       const leg = document.getElementById('anCycleColorLegend');
       leg.innerHTML = '';
       list.forEach((c, idx) => {
@@ -5695,7 +5789,6 @@
       document.querySelectorAll('.an-filter-btn').forEach(b => b.classList.toggle('active-filter', b.dataset.filter === anDayFilter));
       document.getElementById('anBtnClearFilter').style.display = hasFilter() ? 'inline-flex' : 'none';
 
-      // Month Pills
       const pills = document.getElementById('anQuickMonthPills');
       pills.innerHTML = '';
       const av = getAvailMonths(list, map);
@@ -5716,7 +5809,6 @@
         document.getElementById('anBtnNextMonth').disabled = false;
       }
 
-      // Calendar Grid
       const mDate = new Date(anYear, anMonth, 1);
       document.getElementById('anCalMonthTitle').textContent = mDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
       const grid = document.getElementById('anCalDaysGrid');
@@ -5732,7 +5824,6 @@
         let bar = '', tr = '', bot = '';
         if (info && ok) {
           cell.classList.add(info.pal.cls);
-          cell.classList.add(info.pal.cls);
           if (info.dayNum === 1) cell.classList.add('is-start');
           if (info.type === 'resolution') cell.classList.add('has-res');
           bar = `<div class="an-cell-left-bar" style="background:${info.pal.accent};"></div>`;
@@ -5741,9 +5832,7 @@
             tr = sym(info.tier);
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}${info.isOT ? ' ⚡' : ''}</div>${cycleStartBadge}`;
           } else if (info.type === 'resolution') {
-            tr = info.resIcon
-              ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>`
-              : (info.tier ? sym(info.tier) : '');
+            tr = info.resIcon ? `<span class="an-cell-seal-icon is-res">${info.resIcon}</span>` : (info.tier ? sym(info.tier) : '');
             bot = `<div class="an-cell-day-label" style="color:${info.pal.accent};">D${info.dayNum}</div>${cycleStartBadge}`;
           } else if (info.type === 'post_premature_lock') {
             tr = `<span class="an-cell-seal-icon">🔒</span>`;
@@ -5754,7 +5843,12 @@
           }
         } else if (fAct) cell.style.opacity = '0.25';
         cell.innerHTML = `${bar}<div class="an-cell-top"><span>${String(day).padStart(2,'0')}</span>${tr}</div><div class="an-cell-bottom">${bot}</div>`;
-        cell.onclick = () => { anSelectedISO = iso; inspectDay(iso, map); };
+        cell.onclick = () => {
+          anSelectedISO = iso;
+          inspectDay(iso, map);
+          if (info && ok) toggleBadgeOverlay(iso, info);
+          else { badgeOverlay.classList.remove('open'); anOpenBadgeISO = null; }
+        };
         grid.appendChild(cell);
       }
       if (anSelectedISO) inspectDay(anSelectedISO, map);
@@ -5792,7 +5886,7 @@
     });
     document.getElementById('anBtnClearFilter').onclick = () => { anCycleFilter = null; anDayFilter = null; renderAnalytics(); };
 
-    // 5. Wait for <script type="module"> to attach window.switchTab before wrapping it
+    // 5. Wrap switchTab & Undo/Redo
     function bindModuleHooks() {
       if (typeof window.switchTab !== 'function') {
         setTimeout(bindModuleHooks, 30);
@@ -5813,6 +5907,8 @@
         } else {
           pane.classList.add('hidden');
           pane.classList.remove('block');
+          badgeOverlay.classList.remove('open');
+          anOpenBadgeISO = null;
           deskBtn.className = "tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold font-mono transition-all flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
           mobBtn.className = "flex flex-col items-center justify-center p-1.5 rounded-xl text-slate-500 dark:text-slate-400 text-xs font-mono transition";
         }
@@ -5832,6 +5928,7 @@
     }
     bindModuleHooks();
   })();
+
   </script>
 
 
