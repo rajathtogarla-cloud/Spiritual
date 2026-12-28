@@ -5824,7 +5824,7 @@
       .an-res-wm {
         position: absolute;
         top: 50%;
-        right: 2px;
+        right: -1px;
         transform: translateY(-50%);
         font-size: 22px;
         line-height: 1;
@@ -6222,7 +6222,8 @@
 
       const leg = document.getElementById('anCycleColorLegend');
       leg.innerHTML = '';
-      list.forEach((c, idx) => {
+      list.slice().reverse().forEach((c, revIdx) => {
+        const idx = list.length - 1 - revIdx;
         const pal = PALETTES[idx % PALETTES.length], b = document.createElement('button');
         b.type = 'button';
         b.className = 'an-legend-item an-cycle-filter-btn ' + pal.cls + (anCycleFilter === c.cycleNumber ? ' active-filter' : '');
@@ -6230,6 +6231,7 @@
         b.onclick = () => { anCycleFilter = (anCycleFilter === c.cycleNumber) ? null : c.cycleNumber; renderAnalytics(); };
         leg.appendChild(b);
       });
+
 
       document.querySelectorAll('.an-filter-btn').forEach(b => b.classList.toggle('active-filter', b.dataset.filter === anDayFilter));
       document.getElementById('anBtnClearFilter').style.display = hasFilter() ? 'inline-flex' : 'none';
