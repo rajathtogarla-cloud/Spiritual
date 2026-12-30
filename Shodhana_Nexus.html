@@ -1902,6 +1902,56 @@
   gap: 10px;
 }
 
+.eff-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+.eff-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 14px 10px;
+  background: var(--card-sub-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eff-preset-btn:hover {
+  border-color: var(--eff-color);
+  background: var(--eff-glow);
+  box-shadow: 0 0 12px var(--eff-glow);
+  transform: translateY(-1px);
+}
+
+.eff-preset-btn:active {
+  transform: scale(0.96);
+}
+
+.eff-preset-pct {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--eff-color);
+  line-height: 1.1;
+}
+
+.eff-preset-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+
 .eff-btn-cancel {
   flex: 1;
   padding: 10px;
@@ -1938,6 +1988,81 @@
   filter: brightness(1.05);
 }
 
+.lp-menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 10010;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.lp-menu-overlay.active { display: flex; }
+
+.lp-menu-card {
+  --lp-color: var(--accent-gold);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--lp-color);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 300px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.lp-menu-header {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--lp-color);
+  padding: 2px 4px 8px 4px;
+  border-bottom: 1px solid var(--border);
+  word-break: break-word;
+}
+
+.lp-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--card-sub-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lp-menu-btn:hover {
+  border-color: var(--lp-color);
+  background: var(--item-hover);
+}
+
+.lp-menu-btn.danger {
+  color: var(--accent-karm);
+}
+.lp-menu-btn.danger:hover {
+  border-color: var(--accent-karm);
+  background: rgba(244, 63, 94, 0.12);
+}
+
+.section-title.lp-target {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+
  </style>
 </head>
 <body onclick="handleBodyClick(event)">
@@ -1967,7 +2092,6 @@
  </div>
  <nav class="sidebar-nav">
  <div class="nav-item" id="themeBtn" onclick="toggleTheme()">☀️ Light</div>
- <div class="nav-item" onclick="openModifyItemModal()">🛠️ Modify Item</div>
  <div class="nav-item" style="color: var(--accent-karm);" onclick="triggerSidebarResetProgress()">📛 Reset Progress</div>
  </nav>
  </div>
@@ -2053,7 +2177,13 @@
  </div>
 
  <div class="section-title-wrapper">
- <h2 class="section-title" style="color: var(--accent-jnan);">🧠 Jnanendriyas </h2>
+  <h2 class="section-title lp-target" style="color: var(--accent-jnan);"
+     onpointerdown="startLpMenuTimer(event, () => openDomainLpMenu('jnanendriyas'))"
+     onpointermove="moveLpMenuTimer(event)"
+     onpointerup="cancelLpMenuTimer()"
+     onpointercancel="cancelLpMenuTimer()"
+     oncontextmenu="event.preventDefault(); openDomainLpMenu('jnanendriyas')">🧠 Jnanendriyas </h2>
+
  <span class="count-badge" id="jnanPracticeCount" style="font-size: 0.85rem; font-weight: bold; border-color: var(--accent-jnan); color: var(--accent-jnan);">0/0</span>
  </div>
  <div id="jnanendriyas-container"></div>
@@ -2073,7 +2203,13 @@
  </div>
 
  <div class="section-title-wrapper">
- <h2 class="section-title" style="color: var(--accent-karm);">🛠️ Karmendriyas </h2>
+  <h2 class="section-title lp-target" style="color: var(--accent-karm);"
+     onpointerdown="startLpMenuTimer(event, () => openDomainLpMenu('karmendriyas'))"
+     onpointermove="moveLpMenuTimer(event)"
+     onpointerup="cancelLpMenuTimer()"
+     onpointercancel="cancelLpMenuTimer()"
+     oncontextmenu="event.preventDefault(); openDomainLpMenu('karmendriyas')">🛠️ Karmendriyas </h2>
+
  <span class="count-badge" id="karmPracticeCount" style="font-size: 0.85rem; font-weight: bold; border-color: var(--accent-karm); color: var(--accent-karm);">0/0</span>
  </div>
  <div id="karmendriyas-container"></div>
@@ -2114,7 +2250,13 @@
  </div>
 
  <div class="section-title-wrapper">
- <h2 class="section-title" style="color: var(--accent-arish);">🐦‍🔥 Arishadvargas </h2>
+ <h2 class="section-title lp-target" style="color: var(--accent-arish);"
+     onpointerdown="startLpMenuTimer(event, () => openDomainLpMenu('arishadvargas'))"
+     onpointermove="moveLpMenuTimer(event)"
+     onpointerup="cancelLpMenuTimer()"
+     onpointercancel="cancelLpMenuTimer()"
+     oncontextmenu="event.preventDefault(); openDomainLpMenu('arishadvargas')">🐦‍🔥 Arishadvargas </h2>
+
  <span class="count-badge" id="arishPracticeCount" style="font-size: 0.85rem; font-weight: bold; border-color: var(--accent-arish); color: var(--accent-arish);">0/0</span>
  </div>
  <div id="arish-container"></div>
@@ -2134,7 +2276,13 @@
  </div>
 
  <div class="section-title-wrapper">
- <h2 class="section-title" style="color: var(--accent-manas);">💭 Manas </h2>
+ <h2 class="section-title lp-target" style="color: var(--accent-manas);"
+     onpointerdown="startLpMenuTimer(event, () => openDomainLpMenu('manas'))"
+     onpointermove="moveLpMenuTimer(event)"
+     onpointerup="cancelLpMenuTimer()"
+     onpointercancel="cancelLpMenuTimer()"
+     oncontextmenu="event.preventDefault(); openDomainLpMenu('manas')">💭 Manas </h2>
+
  <span class="count-badge" id="manasPracticeCount" style="font-size: 0.85rem; font-weight: bold; border-color: var(--accent-manas); color: var(--accent-manas);">0/0</span>
  </div>
  <div id="manas-container"></div>
@@ -2154,7 +2302,13 @@
  </div>
 
  <div class="section-title-wrapper">
- <h2 class="section-title" style="color: var(--accent-ident);">🪞 Identification </h2>
+ <h2 class="section-title lp-target" style="color: var(--accent-ident);"
+     onpointerdown="startLpMenuTimer(event, () => openDomainLpMenu('identification'))"
+     onpointermove="moveLpMenuTimer(event)"
+     onpointerup="cancelLpMenuTimer()"
+     onpointercancel="cancelLpMenuTimer()"
+     oncontextmenu="event.preventDefault(); openDomainLpMenu('identification')">🪞 Identification </h2>
+
  <span class="count-badge" id="identificationPracticeCount" style="font-size: 0.85rem; font-weight: bold; border-color: var(--accent-ident); color: var(--accent-ident);">0/0</span>
  </div>
  <div id="identification-container"></div>
@@ -2493,39 +2647,46 @@
   </div>
 </div>
 
-<!-- Efficiency Input Overlay Modal -->
+<!-- Efficiency Input Overlay Modal (Option A Presets) -->
 <div class="eff-modal-overlay" id="efficiencyModalOverlay" onclick="closeEfficiencyModal(false)">
   <div class="eff-modal-card" id="efficiencyModalCard" tabindex="-1" onclick="event.stopPropagation()">
     <div class="eff-modal-title" id="effModalTitle">Practice Efficiency</div>
-    <div class="eff-modal-subtitle">Rate objective alignment (0–100%)</div>
+    <div class="eff-modal-subtitle">Tap alignment level</div>
 
-    <!-- Default 50 value, not focused by default -->
-    <input type="number" id="effInputVal" class="eff-display-box" min="0" max="100" value="50" oninput="clampEfficiencyValue(this)" />
-
-    <!-- Controls: - 10 + on the left, - 5 + on the right -->
-    <div class="eff-steppers-row">
-      <!-- Left: - 10 + -->
-      <div class="eff-stepper-group">
-        <button type="button" class="eff-stepper-btn" onclick="stepEfficiencyVal(-10)">−</button>
-        <span class="eff-stepper-label">10</span>
-        <button type="button" class="eff-stepper-btn" onclick="stepEfficiencyVal(10)">+</button>
-      </div>
-
-      <!-- Right: - 5 + -->
-      <div class="eff-stepper-group">
-        <button type="button" class="eff-stepper-btn" onclick="stepEfficiencyVal(-5)">−</button>
-        <span class="eff-stepper-label">5</span>
-        <button type="button" class="eff-stepper-btn" onclick="stepEfficiencyVal(5)">+</button>
-      </div>
+    <div class="eff-preset-grid">
+      <button type="button" class="eff-preset-btn" onclick="selectEfficiencyPreset(15)">
+        <span class="eff-preset-pct">15%</span>
+        <span class="eff-preset-label">Glanced</span>
+      </button>
+      <button type="button" class="eff-preset-btn" onclick="selectEfficiencyPreset(35)">
+        <span class="eff-preset-pct">35%</span>
+        <span class="eff-preset-label">Partial</span>
+      </button>
+      <button type="button" class="eff-preset-btn" onclick="selectEfficiencyPreset(65)">
+        <span class="eff-preset-pct">65%</span>
+        <span class="eff-preset-label">Solid</span>
+      </button>
+      <button type="button" class="eff-preset-btn" onclick="selectEfficiencyPreset(90)">
+        <span class="eff-preset-pct">90%</span>
+        <span class="eff-preset-label">Deep</span>
+      </button>
     </div>
 
-    <!-- Confirm & Cancel Buttons -->
     <div class="eff-actions-row">
       <button type="button" class="eff-btn-cancel" onclick="closeEfficiencyModal(false)">Cancel</button>
-      <button type="button" class="eff-btn-confirm" onclick="closeEfficiencyModal(true)">Confirm</button>
     </div>
   </div>
 </div>
+
+<!-- Long-Press Context Action Menu -->
+<div class="lp-menu-overlay" id="lpMenuOverlay" onclick="closeLongPressMenu()">
+  <div class="lp-menu-card" id="lpMenuCard" onclick="event.stopPropagation()">
+    <div class="lp-menu-header" id="lpMenuHeader">Options</div>
+    <div id="lpMenuActions" style="display: flex; flex-direction: column; gap: 8px;"></div>
+  </div>
+</div>
+
+
 
 <script type="module">
  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -2921,6 +3082,177 @@
 </script>
 
 <script>
+
+let lpMenuTimer = null;
+let lpMenuTriggered = false;
+let lpStartX = 0;
+let lpStartY = 0;
+
+function startLpMenuTimer(event, callback) {
+  if (event.button !== undefined && event.button !== 0) return;
+  if (event.target.closest('button, input, .remove-btn, .info-icon, .info-tooltip-content')) return;
+
+  lpMenuTriggered = false;
+  lpStartX = event.clientX || 0;
+  lpStartY = event.clientY || 0;
+
+  clearTimeout(lpMenuTimer);
+  lpMenuTimer = setTimeout(() => {
+    lpMenuTriggered = true;
+    if (navigator.vibrate) {
+      try { navigator.vibrate(25); } catch (e) {}
+    }
+    callback();
+  }, 450);
+}
+
+function moveLpMenuTimer(event) {
+  if (!lpMenuTimer) return;
+  const dx = Math.abs((event.clientX || 0) - lpStartX);
+  const dy = Math.abs((event.clientY || 0) - lpStartY);
+  if (dx > 8 || dy > 8) cancelLpMenuTimer();
+}
+
+function cancelLpMenuTimer() {
+  if (lpMenuTimer) {
+    clearTimeout(lpMenuTimer);
+    lpMenuTimer = null;
+  }
+}
+
+function openLongPressMenu(title, accentVar, actions) {
+  const overlay = document.getElementById('lpMenuOverlay');
+  const card = document.getElementById('lpMenuCard');
+  const header = document.getElementById('lpMenuHeader');
+  const list = document.getElementById('lpMenuActions');
+
+  card.style.setProperty('--lp-color', accentVar || 'var(--accent-gold)');
+  header.innerHTML = title;
+  list.innerHTML = '';
+
+  actions.forEach(act => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `lp-menu-btn ${act.danger ? 'danger' : ''}`;
+    btn.innerHTML = act.label;
+    btn.onclick = () => {
+      closeLongPressMenu();
+      act.onClick();
+    };
+    list.appendChild(btn);
+  });
+
+  overlay.classList.add('active');
+}
+
+function closeLongPressMenu() {
+  const overlay = document.getElementById('lpMenuOverlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+function openDomainLpMenu(domainKey) {
+  const def = DOMAIN_DEFINITIONS.find(d => d.key === domainKey);
+  if (!def) return;
+
+  openLongPressMenu(`${def.emoji} ${def.name}`, def.colorKey, [
+    {
+      label: '🛠️ Edit Domain & Groups',
+      onClick: () => openModifyItemModal(domainKey)
+    },
+    {
+      label: '➕ Add New Group',
+      onClick: () => promptAddNewGroup(domainKey)
+    },
+    {
+      label: '{ } Bulk Edit Domain (JSON)',
+      onClick: () => openBulkJsonModal('domain', domainKey)
+    }
+  ]);
+}
+
+function openGroupLpMenu(domainKey, groupName) {
+  const def = DOMAIN_DEFINITIONS.find(d => d.key === domainKey);
+  const gIdx = (dataset[domainKey] || []).findIndex(g => g.name === groupName);
+  if (gIdx === -1) return;
+
+  modifySelectedDomainKey = domainKey;
+  modifySelectedGroupName = groupName;
+
+  openLongPressMenu(`${getGroupEmoji(groupName)} ${groupName}`, def ? def.colorKey : 'var(--accent-gold)', [
+    {
+      label: '✏️ Edit Group Name',
+      onClick: () => promptRenameGroup(domainKey, gIdx)
+    },
+    {
+      label: '➕ Add Practice',
+      onClick: () => promptAddNewPracticeToCurrentGroup()
+    },
+    {
+      label: '{ } Bulk Edit Group (JSON)',
+      onClick: () => openBulkJsonModal('group', domainKey, groupName)
+    },
+    {
+      label: '🗑️ Delete Group',
+      danger: true,
+      onClick: () => deleteGroup(domainKey, gIdx)
+    }
+  ]);
+}
+
+function openPracticeLpMenu(syncKey) {
+  const allFlat = getAllPracticesFlat();
+  const target = allFlat.find(p => p.syncKey === syncKey);
+  if (!target) return;
+  const dInfo = getDomainColorInfo(target.domainKey);
+
+  openLongPressMenu(`🎯 ${target.name}`, dInfo.varName, [
+    {
+      label: '✏️ Edit Practice',
+      onClick: () => promptEditPracticeInline(syncKey)
+    },
+    {
+      label: '🗑️ Delete Practice',
+      danger: true,
+      onClick: () => deletePractice(syncKey)
+    }
+  ]);
+}
+
+function promptEditPracticeInline(syncKey) {
+  const allFlat = getAllPracticesFlat();
+  const target = allFlat.find(p => p.syncKey === syncKey);
+  if (!target) return;
+
+  const newName = prompt('Edit practice name:', target.name);
+  if (newName === null) return;
+  const trimmedName = newName.trim();
+  if (!trimmedName) {
+    alert('Practice name cannot be empty.');
+    return;
+  }
+
+  const newDesc = prompt('Edit practice description:', target.desc || '');
+  if (newDesc === null) return;
+
+  pushState();
+  DOMAIN_DEFINITIONS.forEach(d => {
+    (dataset[d.key] || []).forEach(g => {
+      (g.practices || []).forEach(p => {
+        if (p.syncKey === syncKey) {
+          p.name = trimmedName;
+          p.desc = newDesc.trim();
+        }
+      });
+    });
+  });
+
+  saveLogsToLocal();
+  renderUI();
+  updateAnalyticsDisplay();
+  handleSearch(searchQuery);
+}
+
+
 let hasUnsavedChanges = false;
 window.hasUnsavedChanges = false;
 
@@ -3021,7 +3353,7 @@ let distributionChartInstance = null;
 let currentChartContext = { type: null, senseIndex: null, practiceIndex: null };
 let ledgerDomainFilter = 'All';
 
-let currentDistBucketData = [[], [], [], [], []];
+let currentDistBucketData = [[], [], [], []];
 let currentActiveHierarchy = null;
 let currentDistBucketIndex = null;
 let distNavTier = 'domains';
@@ -3099,6 +3431,12 @@ function calculateDualGatedOPE(arRatio, apeRatio) {
 
 function toggleGroupCollapse(groupKey, headerElement, event) {
 
+  if (lpMenuTriggered) {
+    lpMenuTriggered = false;
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    return;
+  }
+
   // 1. Toggle state directly
   collapsedGroups[groupKey] = !collapsedGroups[groupKey];
   const isNowCollapsed = Boolean(collapsedGroups[groupKey]);
@@ -3125,6 +3463,7 @@ function toggleGroupCollapse(groupKey, headerElement, event) {
     renderUI();
     handleSearch(searchQuery);
   }
+
 }
 
 function pushState() {
@@ -4398,7 +4737,7 @@ function openDistPracticesModal(bucketIndex) {
 }
 
 function renderDrilldownView() {
-  const bucketLabels = ['0–20%', '21–40%', '41–60%', '61–80%', '81–100%'];
+  const bucketLabels = ['15% (Glanced)', '35% (Partial)', '65% (Solid)', '90% (Deep)'];
   const label = bucketLabels[currentDistBucketIndex];
 
   const title = document.getElementById('distModalTitle');
@@ -5403,102 +5742,75 @@ function getDomainMetaBySyncKey(syncKey) {
 function openEfficiencyModal(syncKey, subtitlePrefix, onConfirm, onCancel) {
   const modal = document.getElementById('efficiencyModalOverlay');
   const modalCard = document.getElementById('efficiencyModalCard');
-  const input = document.getElementById('effInputVal');
   const titleEl = document.getElementById('effModalTitle');
   const subtitleEl = document.querySelector('.eff-modal-subtitle');
-  const confirmBtn = document.querySelector('.eff-btn-confirm');
 
   const meta = getDomainMetaBySyncKey(syncKey);
 
-  // Apply domain color and glow variables to the modal
   if (modalCard) {
     modalCard.style.setProperty('--eff-color', meta.varName);
     modalCard.style.setProperty('--eff-glow', meta.glow);
   }
-
-  // Adjust text contrast on confirm button for darker domain tones (karm/arish)
-  if (confirmBtn) {
-    const isDarkerAccent = meta.domainKey === 'karmendriyas' || meta.domainKey === 'arishadvargas';
-    confirmBtn.style.color = isDarkerAccent ? '#ffffff' : '#000000';
-  }
-
   if (titleEl) {
     titleEl.innerHTML = `<span>${meta.emoji}</span> <span>${meta.practiceName}</span>`;
   }
-
   if (subtitleEl) {
-    subtitleEl.textContent = `${meta.domainName} • ${subtitlePrefix || 'Rate alignment (0–100%)'}`;
+    subtitleEl.textContent = `${meta.domainName} • ${subtitlePrefix || 'Tap alignment level'}`;
   }
-  
-  // Set default figure to 50
-  input.value = 50;
 
   activeEfficiencyCallback = onConfirm;
   activeEfficiencyCancel = onCancel;
-
   modal.classList.add('active');
+  if (modalCard) modalCard.focus();
+}
 
-  // Keep cursor inactive by default
-  input.blur();
-  if (modalCard) {
-    modalCard.focus();
+function selectEfficiencyPreset(value) {
+  const modal = document.getElementById('efficiencyModalOverlay');
+  modal.classList.remove('active');
+
+  if (typeof activeEfficiencyCallback === 'function') {
+    activeEfficiencyCallback(value);
   }
-}
-
-function stepEfficiencyVal(delta) {
-  const input = document.getElementById('effInputVal');
-  let current = parseInt(input.value, 10);
-  if (isNaN(current)) current = 50;
-  let next = Math.max(0, Math.min(100, current + delta));
-  input.value = next;
-  input.blur();
-}
-
-function clampEfficiencyValue(inputEl) {
-  let val = parseInt(inputEl.value, 10);
-  if (isNaN(val)) return;
-  if (val > 100) inputEl.value = 100;
-  if (val < 0) inputEl.value = 0;
+  activeEfficiencyCallback = null;
+  activeEfficiencyCancel = null;
 }
 
 function closeEfficiencyModal(confirmed) {
   const modal = document.getElementById('efficiencyModalOverlay');
   modal.classList.remove('active');
 
-  if (confirmed && typeof activeEfficiencyCallback === 'function') {
-    const input = document.getElementById('effInputVal');
-    let val = parseInt(input.value, 10);
-    if (isNaN(val)) val = 50;
-    val = Math.max(0, Math.min(100, val));
-    activeEfficiencyCallback(val);
-  } else if (!confirmed && typeof activeEfficiencyCancel === 'function') {
+  if (!confirmed && typeof activeEfficiencyCancel === 'function') {
     activeEfficiencyCancel();
   }
-
   activeEfficiencyCallback = null;
   activeEfficiencyCancel = null;
 }
 
-// Enter & Escape shortcuts
 document.addEventListener('keydown', (e) => {
   const modal = document.getElementById('efficiencyModalOverlay');
   if (modal && modal.classList.contains('active')) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      closeEfficiencyModal(true);
-    } else if (e.key === 'Escape') {
+    if (e.key === 'Escape') {
       e.preventDefault();
       closeEfficiencyModal(false);
+    } else if (e.key === '1') {
+      selectEfficiencyPreset(15);
+    } else if (e.key === '2') {
+      selectEfficiencyPreset(35);
+    } else if (e.key === '3') {
+      selectEfficiencyPreset(65);
+    } else if (e.key === '4') {
+      selectEfficiencyPreset(90);
     }
   }
 });
+
 
 function toggleDone(syncKey) {
   const item = getSyncData(syncKey);
   const isCurrentlyDone = item.done;
   
   if (!isCurrentlyDone) {
-    openEfficiencyModal(syncKey, "Rate objective alignment (0–100%)", (eff) => {
+    openEfficiencyModal(syncKey, "Tap alignment level", (eff) => {
       pushState();
       const d = getSyncData(syncKey);
       d.done = true;
@@ -5547,7 +5859,7 @@ function addEfficiency(syncKey) {
     return;
   }
   
-  openEfficiencyModal(syncKey, "Add session efficiency (0–100%)", (eff) => {
+  openEfficiencyModal(syncKey, "Tap alignment level", (eff) => {
     pushState();
     const d = getSyncData(syncKey);
     d.done = true;
@@ -5630,10 +5942,17 @@ function renderCategoryUI(domainKey, categoryList, targetContainer, currentFilte
  practicesHtml += `
  <li class="practice-item" data-sync-key="${p.syncKey}" style="--item-domain-color: ${domainColorInfo.varName}; --item-glow-color: ${domainColorInfo.glow};">
  <div class="practice-main">
- <label class="checkbox-label">
+ <label class="checkbox-label" onclick="if (lpMenuTriggered) { lpMenuTriggered = false; event.preventDefault(); event.stopPropagation(); }">
  <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleDone('${p.syncKey}')">
  <div>
- <div class="practice-name ${isDone ? 'completed-text' : ''}">${p.name}</div>
+ <div class="practice-name ${isDone ? 'completed-text' : ''}"
+  style="user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;"
+  onpointerdown="startLpMenuTimer(event, () => openPracticeLpMenu('${p.syncKey}'))"
+  onpointermove="moveLpMenuTimer(event)"
+  onpointerup="cancelLpMenuTimer()"
+  onpointercancel="cancelLpMenuTimer()"
+  oncontextmenu="event.preventDefault(); openPracticeLpMenu('${p.syncKey}')">${p.name}</div>
+
  <div class="practice-desc">${p.desc}</div>
  </div>
  </label>
@@ -5668,8 +5987,16 @@ function renderCategoryUI(domainKey, categoryList, targetContainer, currentFilte
  const isCollapsed = !!collapsedGroups[groupKey];
  card.className = `indriya-card ${isCollapsed ? 'collapsed' : ''}`;
  
- let html = `
- <div class="indriya-header" onclick="toggleGroupCollapse('${groupKey}', this, event)">
+const escapedGroupName = group.name.replace(/'/g, "\\'");
+let html = `
+<div class="indriya-header"
+  onclick="toggleGroupCollapse('${groupKey}', this, event)"
+  onpointerdown="startLpMenuTimer(event, () => openGroupLpMenu('${domainKey}', '${escapedGroupName}'))"
+  onpointermove="moveLpMenuTimer(event)"
+  onpointerup="cancelLpMenuTimer()"
+  onpointercancel="cancelLpMenuTimer()"
+  oncontextmenu="event.preventDefault(); openGroupLpMenu('${domainKey}', '${escapedGroupName}')">
+
    <div class="indriya-header-title">
      <span class="collapse-indicator">▼</span>
      <span>${group.name}</span>
@@ -6172,8 +6499,8 @@ function renderQualityDistributionChart() {
  const textTheme = currentTheme === 'dark' ? '#f8fafc' : '#0f172a';
  const borderTheme = currentTheme === 'dark' ? '#27272a' : '#e2e8f0';
 
- const distributionBuckets = [0, 0, 0, 0, 0];
- currentDistBucketData = [[], [], [], [], []];
+const distributionBuckets = [0, 0, 0, 0];
+currentDistBucketData = [[], [], [], []];
 
  const allFlatPractices = getAllPracticesFlat();
  const practiceMap = {};
@@ -6195,11 +6522,11 @@ function renderQualityDistributionChart() {
  };
  item.efficiencies.forEach(score => {
  let bIdx = 0;
- if (score <= 20) bIdx = 0;
- else if (score <= 40) bIdx = 1;
- else if (score <= 60) bIdx = 2;
- else if (score <= 80) bIdx = 3;
- else bIdx = 4;
+ if (score <= 25) bIdx = 0;       // 15% (Glanced)
+ else if (score <= 50) bIdx = 1;  // 35% (Partial)
+ else if (score <= 77) bIdx = 2;  // 65% (Solid)
+ else bIdx = 3;                   // 90% (Deep)
+
 
  distributionBuckets[bIdx]++;
  currentDistBucketData[bIdx].push({
@@ -6221,8 +6548,8 @@ function renderQualityDistributionChart() {
  distributionChartInstance.destroy();
  }
 
- const colors = ['#ef4444', '#f59e0b', '#a855f7', '#38bdf8', '#10b981'];
- const bucketLabels = ['0–20%', '21–40%', '41–60%', '61–80%', '81–100%'];
+const colors = ['#ef4444', '#f59e0b', '#38bdf8', '#10b981'];
+const bucketLabels = ['15% (Glanced)', '35% (Partial)', '65% (Solid)', '90% (Deep)'];
 
  const ctx = canvas.getContext('2d');
  distributionChartInstance = new Chart(ctx, {
