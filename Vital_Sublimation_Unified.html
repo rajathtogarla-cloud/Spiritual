@@ -388,6 +388,8 @@
     /* Mobile Calendar Compact Overrides */
     @media (max-width: 767px) {
       .an-kpi-val { font-size: 22px; }
+      .an-cal-header { flex-direction: column; align-items: stretch; }
+      .an-cal-month-label { min-width: 0; font-size: 15px; flex: 1; }
       .an-cal-weekdays { gap: 3px; font-size: 9px; }
       .an-cal-days { gap: 3px; }
       .an-cal-cell { min-height: 50px; border-radius: 9px; padding: 4px 3px 4px 5px; }
@@ -530,13 +532,6 @@
 
       <!-- Center Cycle Navigator (Inline on Desktop, Strip Below on Mobile) -->
       <div class="order-3 md:order-2 w-full md:w-auto flex items-center justify-between bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 shadow-inner">
-        <div id="headerSimActiveBadge" onclick="toggleSidebarDrawer()" title="Simulation mode active. Click to inspect." class="hidden cursor-pointer items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-purple-500/15 border border-purple-500/40 text-purple-700 dark:text-purple-300 font-mono text-[11px] sm:text-xs font-bold shadow-sm transition hover:bg-purple-500/25">
-          <span class="relative flex h-2 w-2 flex-shrink-0">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-          </span>
-          <span id="headerSimActiveText" class="truncate max-w-[110px] sm:max-w-none">Simulated: 05/11/2026</span>
-        </div>
 
         <button onclick="prevCycle()" title="Previous Cycle" id="btnPrevCycle" class="p-2 sm:px-3 rounded-xl hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all disabled:opacity-30 disabled:pointer-events-none">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
@@ -619,6 +614,20 @@
       </div>
     </div>
   </header>
+
+  <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-3">
+    <div id="headerSimActiveBadge" onclick="toggleSidebarDrawer()" title="Simulation mode active. Click to inspect." class="hidden w-full justify-between cursor-pointer items-center space-x-2 px-3.5 py-2 rounded-2xl bg-purple-500/15 border border-purple-500/40 text-purple-700 dark:text-purple-300 font-mono text-xs font-bold shadow-sm transition hover:bg-purple-500/25">
+      <span class="flex items-center space-x-2">
+        <span class="relative flex h-2 w-2 flex-shrink-0">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+        </span>
+        <span id="headerSimActiveText">Simulated: 05/11/2026</span>
+      </span>
+      <span class="underline text-[11px]">Inspect</span>
+    </div>
+  </div>
+
 
   <!-- ========================================================================= -->
   <!-- SLIDE-OVER SIDEBAR DRAWER                                                 -->
@@ -795,7 +804,7 @@
         <div id="heroAura" class="absolute -top-32 -right-32 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none transition-all duration-700"></div>
 
         <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          <div class="lg:col-span-8 space-y-5 sm:space-y-6">
+          <div class="order-2 lg:order-1 lg:col-span-8 space-y-5 sm:space-y-6">
             <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <span id="badgeCurrentPhase" class="inline-flex items-center space-x-2 px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-sm font-black font-mono tracking-wider uppercase bg-cyan-100 dark:bg-cyan-950/80 text-cyan-800 dark:text-cyan-300 border border-cyan-400 dark:border-cyan-500/40">
                 <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-cyan-500 animate-pulse"></span>
@@ -868,7 +877,7 @@
           </div>
 
           <!-- FLUID WAVE FILL CIRCULAR DIAL -->
-          <div class="lg:col-span-4 flex flex-col items-center justify-center border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800/80 pt-5 lg:pt-0 lg:pl-6">
+          <div class="order-1 lg:order-2 lg:col-span-4 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-l border-slate-200 dark:border-slate-800/80 pb-5 lg:pb-0 lg:pl-6">
             <div class="wave-dial-wrapper">
               <div class="wave-dial-bezel"></div>
               <canvas id="waveCanvas" class="wave-dial-canvas" width="210" height="210"></canvas>
@@ -1020,38 +1029,51 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 pt-1" id="resolutionButtonsGrid">
-              <button onclick="openHighSuccessModal()" id="btnCalibHighSuccess" class="hidden flex flex-col items-start p-4 sm:p-5 rounded-2xl bg-[linear-gradient(135deg,#7c3aed,#0891b2)] hover:brightness-110 border-[1.5px] border-[#a78bfa]/65 shadow-[0_0_24px_rgba(124,58,237,0.35)] text-white transition transform active:scale-95 text-left">
-                <div class="flex items-center space-x-2 font-bold text-sm sm:text-base mb-1.5">
-                  <span class="text-base leading-none">✦</span>
-                  <span>High Success</span>
+              <!-- High Success -->
+              <button onclick="openHighSuccessModal()" id="btnCalibHighSuccess" class="hidden flex flex-row items-center gap-3.5 sm:flex-col sm:items-start sm:gap-2 p-4 sm:p-5 rounded-2xl bg-[linear-gradient(135deg,#7c3aed,#0891b2)] hover:brightness-110 border-[1.5px] border-[#a78bfa]/65 shadow-[0_0_24px_rgba(124,58,237,0.35)] text-white transition transform active:scale-95 text-left">
+                <div class="w-10 h-10 sm:w-auto sm:h-auto rounded-xl bg-white/20 sm:bg-transparent flex items-center justify-center flex-shrink-0">
+                  <span class="text-lg sm:text-base leading-none font-bold">✦</span>
                 </div>
-                <span class="text-xs text-violet-100 leading-tight">Deliberately resolve current cycle without physical indulgence.</span>
+                <div>
+                  <div class="font-bold text-sm sm:text-base leading-tight">High Success</div>
+                  <span class="text-xs text-violet-100 leading-tight block mt-1">Deliberately resolve current cycle without physical indulgence.</span>
+                </div>
               </button>
 
-              <button onclick="openSuccessModal()" id="btnCalibComplete" class="flex flex-col items-start p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-lg shadow-emerald-600/25 transition transform active:scale-95 text-left">
-                <div class="flex items-center space-x-2 font-bold text-sm sm:text-base mb-1.5">
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                  <span>Successful</span>
+              <!-- Successful -->
+              <button onclick="openSuccessModal()" id="btnCalibComplete" class="flex flex-row items-center gap-3.5 sm:flex-col sm:items-start sm:gap-2 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-lg shadow-emerald-600/25 transition transform active:scale-95 text-left">
+                <div class="w-10 h-10 sm:w-auto sm:h-auto rounded-xl bg-white/20 sm:bg-transparent flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                 </div>
-                <span class="text-xs text-emerald-100 leading-tight">Target 10–20m met. 100% somatic focus, zero fantasy.</span>
+                <div>
+                  <div class="font-bold text-sm sm:text-base leading-tight">Successful</div>
+                  <span class="text-xs text-emerald-100 leading-tight block mt-1">Target 10–20m met. 100% somatic focus, zero fantasy.</span>
+                </div>
               </button>
 
-              <button onclick="openModal('failedSessionModal')" id="btnCalibFailed" class="flex flex-col items-start p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-lg shadow-rose-600/25 transition transform active:scale-95 text-left">
-                <div class="flex items-center space-x-2 font-bold text-sm sm:text-base mb-1.5">
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
-                  <span id="btnCalibFailedLabel">Log Failed</span>
+              <!-- Log Failed -->
+              <button onclick="openModal('failedSessionModal')" id="btnCalibFailed" class="flex flex-row items-center gap-3.5 sm:flex-col sm:items-start sm:gap-2 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white shadow-lg shadow-rose-600/25 transition transform active:scale-95 text-left">
+                <div class="w-10 h-10 sm:w-auto sm:h-auto rounded-xl bg-white/20 sm:bg-transparent flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
                 </div>
-                <span id="btnCalibFailedDesc" class="text-xs text-rose-100 leading-tight">Drifted into fantasy, media clips, or ceiling breach.</span>
+                <div>
+                  <div id="btnCalibFailedLabel" class="font-bold text-sm sm:text-base leading-tight">Log Failed</div>
+                  <span id="btnCalibFailedDesc" class="text-xs text-rose-100 leading-tight block mt-1">Drifted into fantasy, media clips, or ceiling breach.</span>
+                </div>
               </button>
 
-              <button onclick="confirmSkipSession()" id="btnCalibSkip" class="flex flex-col items-start p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white shadow-lg shadow-purple-600/25 transition transform active:scale-95 text-left">
-                <div class="flex items-center space-x-2 font-bold text-sm sm:text-base mb-1.5">
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
-                  <span>Skip (Sublime)</span>
+              <!-- Skip (Sublime) -->
+              <button onclick="confirmSkipSession()" id="btnCalibSkip" class="flex flex-row items-center gap-3.5 sm:flex-col sm:items-start sm:gap-2 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 text-white shadow-lg shadow-purple-600/25 transition transform active:scale-95 text-left">
+                <div class="w-10 h-10 sm:w-auto sm:h-auto rounded-xl bg-white/20 sm:bg-transparent flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 sm:w-4 sm:h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
                 </div>
-                <span class="text-xs text-purple-100 leading-tight">Bypass physical act and enter containment overtime.</span>
+                <div>
+                  <div class="font-bold text-sm sm:text-base leading-tight">Skip (Sublime)</div>
+                  <span class="text-xs text-purple-100 leading-tight block mt-1">Bypass physical act and enter containment overtime.</span>
+                </div>
               </button>
             </div>
+
 
             <div id="calibrationResolvedStatusCard" class="hidden rounded-2xl p-5 border text-xs sm:text-sm transition-all duration-300"></div>
 
@@ -1148,9 +1170,16 @@
         </div>
 
         <div class="glass-card rounded-2xl p-4 sm:p-5 border">
-          <span class="text-[11px] sm:text-xs font-mono text-slate-500 dark:text-slate-400 uppercase font-bold block">Success Rate</span>
-          <span id="statHistSuccessRate" class="text-2xl sm:text-4xl font-black font-mono text-emerald-500 mt-1 block">100%</span>
-          <span id="statHistHighSealSub" class="text-[11px] sm:text-xs text-cyan-500 font-mono block">0❤️ High-Sealed</span>
+          <div class="hidden md:block">
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase font-bold block">Success Rate</span>
+            <span id="statHistSuccessRate" class="text-4xl font-black font-mono text-emerald-500 mt-1 block">100%</span>
+            <span id="statHistHighSealSub" class="text-xs text-cyan-500 font-mono block">0❤️ High-Sealed</span>
+          </div>
+          <div class="md:hidden">
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 uppercase font-bold block">High-Seal Total</span>
+            <span id="statHistHighSealCount" class="text-2xl font-black font-mono text-cyan-500 mt-1 block">0d</span>
+            <span id="statHistHighSealPct" class="text-[11px] text-cyan-500 font-mono block">0% High Ratio</span>
+          </div>
         </div>
 
         <div class="glass-card rounded-2xl p-4 sm:p-5 border">
@@ -1398,32 +1427,33 @@
   </main>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800 backdrop-blur-lg px-1.5 py-2 flex items-center justify-around">
-    <button onclick="switchTab('dashboard')" id="nav-mobile-dashboard" class="flex flex-col items-center justify-center p-1 rounded-xl text-cyan-600 dark:text-cyan-400 font-bold text-[10px] font-mono transition">
-      <span class="text-lg">⚡</span>
-      <span>Dash</span>
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[72px] bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800 backdrop-blur-lg px-1.5 flex items-center justify-around">
+    <button onclick="switchTab('dashboard')" id="nav-mobile-dashboard" class="flex flex-col items-center justify-center p-1 rounded-xl text-cyan-600 dark:text-cyan-400 font-bold text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">⚡</span>
+      <span>Dashboard</span>
     </button>
-    <button onclick="switchTab('timeline')" id="nav-mobile-timeline" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition">
-      <span class="text-lg">📅</span>
-      <span>Time</span>
+    <button onclick="switchTab('timeline')" id="nav-mobile-timeline" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">📅</span>
+      <span>Timeline</span>
     </button>
-    <button onclick="switchTab('calibration')" id="nav-mobile-calibration" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition">
-      <span class="text-lg">🎯</span>
-      <span>Calib</span>
+    <button onclick="switchTab('calibration')" id="nav-mobile-calibration" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">🎯</span>
+      <span>Calibrate</span>
     </button>
-    <button onclick="switchTab('history')" id="nav-mobile-history" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition">
-      <span class="text-lg">📜</span>
-      <span>Log</span>
+    <button onclick="switchTab('history')" id="nav-mobile-history" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">📜</span>
+      <span>Archives</span>
     </button>
-    <button onclick="switchTab('hub')" id="nav-mobile-hub" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition">
-      <span class="text-lg">⚙️</span>
+    <button onclick="switchTab('hub')" id="nav-mobile-hub" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">⚙️</span>
       <span>Hub</span>
     </button>
-    <button onclick="switchTab('analytics')" id="nav-mobile-analytics" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition">
-      <span class="text-lg">📊</span>
-      <span>Stats</span>
+    <button onclick="switchTab('analytics')" id="nav-mobile-analytics" class="flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition">
+      <span class="text-xl leading-none mb-1">📊</span>
+      <span>Analytics</span>
     </button>
   </nav>
+
 
   <!-- ANALYTICS BADGE OVERLAY -->
   <div id="anBadgeOverlay" class="an-badge-overlay font-mono">
@@ -2767,8 +2797,8 @@
         const mBtn = document.getElementById(`nav-mobile-${t}`);
         if (mBtn) {
           mBtn.className = (t === tabId)
-            ? "flex flex-col items-center justify-center p-1 rounded-xl text-cyan-600 dark:text-cyan-400 font-bold text-[10px] font-mono transition scale-105"
-            : "flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10px] font-mono transition";
+            ? "flex flex-col items-center justify-center p-1 rounded-xl text-cyan-600 dark:text-cyan-400 font-bold text-[10.5px] font-mono transition scale-105"
+            : "flex flex-col items-center justify-center p-1 rounded-xl text-slate-500 dark:text-slate-400 text-[10.5px] font-mono transition";
         }
       });
 
@@ -3606,6 +3636,8 @@
       document.getElementById('statHistSuccessRate').textContent = `${resTotal > 0 ? Math.round((totalCompleted / resTotal) * 100) : 100}%`;
       const highPct = totalDays > 0 ? Math.round((totalHigh / totalDays) * 100) : 0;
       document.getElementById('statHistHighSealSub').textContent = `${totalHigh}❤️ (${highPct}%)`;
+      document.getElementById('statHistHighSealCount').textContent = `${totalHigh}d`;
+      document.getElementById('statHistHighSealPct').textContent = `${highPct}% High Ratio`;
 
       cycles.slice().reverse().forEach((c, revIdx) => {
         const actualIdx = cycles.length - 1 - revIdx;
